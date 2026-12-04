@@ -187,6 +187,20 @@ def section(kicker: str, title: str, note: str = "", tone: str = "gold") -> None
     )
 
 
+def room_banner(eyebrow: str, title: str, copy: str, asset_path: str, theme: str = "command") -> None:
+    """Render a room header using a locally installed Clash scenery thumbnail."""
+    artwork = image_html(asset_path, title, "room-banner-image", "RUN GAME ASSET SYNC")
+    st.markdown(
+        f'<div class="room-banner {esc(theme)}"><div class="room-banner-art">{artwork}</div>'
+        f'<div class="room-banner-shade"></div><div class="room-banner-copy">'
+        f'<div class="room-banner-eyebrow">{esc(eyebrow)}</div>'
+        f'<div class="room-banner-title">{esc(title)}</div>'
+        f'<div class="room-banner-description">{esc(copy)}</div></div>'
+        f'<div class="room-banner-mark">S.C.O.U.T. <span>FIELD OPERATIONS</span></div></div>',
+        unsafe_allow_html=True,
+    )
+
+
 def empty_panel(title: str, copy: str, symbol: str = "✦") -> None:
     st.markdown(
         f'<div class="empty-panel"><div class="empty-symbol">{esc(symbol)}</div>'
@@ -376,6 +390,138 @@ st.markdown(
     .fan-disclaimer{font-size:.66rem;line-height:1.5;color:#d3c39e;border-top:1px solid rgba(247,200,75,.16);padding-top:9px;margin-top:10px}
     @media(max-width:980px){.block-container{padding-left:1rem;padding-right:1rem}.kingdom-copy{width:78%}.kingdom-art{width:38%;opacity:.8}.codex-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:620px){.kingdom-art{opacity:.24;width:55%}.kingdom-copy{width:100%;padding:18px}.topbar{align-items:flex-start;flex-direction:column}.top-badges{justify-content:flex-start}.codex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+    /* SCOUT fantasy-game design system */
+    .room-banner{position:relative;isolation:isolate;overflow:hidden;min-height:178px;margin:4px 0 14px;border:2px solid rgba(255,214,112,.55);border-radius:18px;background:#263d2b;box-shadow:0 14px 28px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.18)}
+    .room-banner-art{position:absolute;inset:0;z-index:-3;background:linear-gradient(110deg,#354e30,#1c2c20)}
+    .room-banner-image{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center 43%;filter:saturate(1.16) contrast(1.04) brightness(.78);transform:scale(1.015)}
+    .room-banner-shade{position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,rgba(13,25,16,.94) 0%,rgba(15,28,17,.79) 42%,rgba(15,25,17,.12) 100%),linear-gradient(0deg,rgba(10,17,11,.35),transparent 65%)}
+    .room-banner-copy{position:relative;z-index:2;padding:25px 28px;max-width:760px}
+    .room-banner-eyebrow{font:900 .62rem 'Nunito Sans',sans-serif;letter-spacing:.19em;color:#ffe08b;text-transform:uppercase;margin-bottom:7px}
+    .room-banner-title{font:400 clamp(1.65rem,3vw,2.7rem) 'Lilita One',sans-serif;line-height:.98;letter-spacing:.025em;color:#fff4d9;text-shadow:0 3px 12px rgba(0,0,0,.55)}
+    .room-banner-description{font:700 .78rem 'Nunito Sans',sans-serif;color:#f0dfbf;margin-top:10px;max-width:570px;line-height:1.5;text-shadow:0 2px 6px rgba(0,0,0,.65)}
+    .room-banner-mark{position:absolute;right:17px;bottom:13px;z-index:2;padding:7px 10px;border:1px solid rgba(255,224,140,.48);border-radius:8px;background:rgba(22,28,18,.54);color:#ffe49a;font:900 .55rem 'Nunito Sans',sans-serif;letter-spacing:.13em}
+    .room-banner-mark span{display:block;color:#e3d0a7;font-size:.43rem;letter-spacing:.18em;margin-top:3px}
+    .room-banner.workshop{border-color:#d6a36b}.room-banner.heroes{border-color:#e4c06b}.room-banner.arcane{border-color:#bda3fa}.room-banner.war{border-color:#db8060}.room-banner.codex{border-color:#8ecf9b}.room-banner.oracle{border-color:#a8b6ec}
+    .section-heading{margin-top:1.25rem}
+    .section-title{font-size:1.12rem!important}
+    .game-panel,.resource-card,.hero-card,.codex-item-card,.codex-card,.room-banner,.battlefield-stage,.army-card,.spell-card{box-shadow:0 10px 22px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.07)}
+    .game-panel{border-width:1.5px}
+    .hero-card,.codex-item-card,.codex-card,.army-card,.spell-card{transition:transform .2s cubic-bezier(.2,.8,.2,1),filter .2s,border-color .2s,box-shadow .2s}
+    .hero-card:hover,.codex-item-card:hover,.codex-card:hover,.army-card:hover,.spell-card:hover{transform:translateY(-5px) scale(1.018);filter:saturate(1.12);box-shadow:0 15px 28px rgba(0,0,0,.32)}
+    .stButton>button{min-height:2.55rem;border-radius:11px;background:linear-gradient(180deg,#ffe18a 0%,#e1a63e 52%,#b97026 100%);border:1px solid #ffe6a9;box-shadow:0 4px 0 #70431c,0 8px 15px rgba(0,0,0,.24);font-family:'Lilita One',sans-serif!important;font-size:.92rem!important;letter-spacing:.035em;transition:transform .15s,filter .15s,box-shadow .15s}
+    .stButton>button:hover{transform:translateY(-2px);filter:brightness(1.08) saturate(1.1);box-shadow:0 6px 0 #70431c,0 12px 20px rgba(0,0,0,.28)}
+    .stButton>button:active{transform:translateY(2px);box-shadow:0 2px 0 #70431c}
+    .stTextInput input,.stNumberInput input,.stSelectbox div[data-baseweb="select"]>div,.stMultiSelect div[data-baseweb="select"]>div{border-radius:9px!important;border:1px solid rgba(255,211,112,.42)!important;box-shadow:inset 0 2px 7px rgba(0,0,0,.18)}
+    .stCheckbox label p,.stRadio label p,.stMultiSelect label p,.stSelectbox label p,.stNumberInput label p{font-family:'Nunito Sans',sans-serif!important;font-weight:800!important;color:#f4e6c7!important}
+    .battlefield-stage{position:relative;isolation:isolate;overflow:hidden;min-height:425px;border:2px solid rgba(255,171,90,.62);border-radius:18px;background:radial-gradient(ellipse at 52% 100%,#8a4127 0%,#492a20 42%,#15251d 100%);box-shadow:0 18px 36px rgba(0,0,0,.36);margin:8px 0 15px}
+    .battlefield-scene{position:absolute;inset:0;z-index:-4;width:100%;height:100%;object-fit:cover;filter:brightness(.58) saturate(1.2) contrast(1.08)}
+    .battlefield-target{position:absolute;inset:0;z-index:-4;width:100%;height:100%;object-fit:contain;background:#121a18}
+    .battlefield-vignette{position:absolute;inset:0;z-index:-3;background:linear-gradient(90deg,rgba(11,16,14,.88),rgba(14,19,16,.36) 58%,rgba(15,19,17,.52)),linear-gradient(0deg,rgba(20,12,9,.74),transparent 55%,rgba(12,17,16,.32))}
+    .battlefield-stage-copy{position:relative;z-index:3;padding:23px 25px 160px;max-width:700px}
+    .battlefield-kicker{font:900 .62rem 'Nunito Sans',sans-serif;letter-spacing:.2em;color:#ffc27e;text-transform:uppercase}
+    .battlefield-title{font:400 clamp(2rem,4.2vw,3.5rem) 'Lilita One',sans-serif;color:#fff0d6;line-height:.96;margin-top:8px;text-shadow:0 4px 17px #180d08}
+    .battlefield-copy{font:800 .8rem 'Nunito Sans',sans-serif;color:#f3dfc1;margin-top:10px;max-width:480px;line-height:1.5;text-shadow:0 2px 8px #130c09}
+    .battlefield-stamps{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+    .battlefield-stamp{padding:7px 10px;border:1px solid rgba(255,220,165,.43);border-radius:8px;background:rgba(20,22,18,.57);font:900 .54rem 'Nunito Sans',sans-serif;letter-spacing:.08em;color:#ffe8c1}
+    .battlefield-hero-lineup{position:absolute;z-index:4;left:20px;right:20px;bottom:15px;display:flex;align-items:flex-end;gap:12px}
+    .battlefield-hero{width:98px;min-width:0;text-align:center;padding:8px 7px 6px;border:1px solid rgba(255,213,125,.44);border-radius:12px;background:linear-gradient(180deg,rgba(64,49,32,.6),rgba(15,22,17,.9));backdrop-filter:blur(6px)}
+    .battlefield-hero img{height:82px;width:100%;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.7));animation:heroIdle 4.5s ease-in-out infinite}
+    .battlefield-hero-name{font:400 .68rem 'Lilita One',sans-serif;color:#fff0d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .battlefield-hero-level{font:900 .5rem 'Nunito Sans',sans-serif;color:#ffce78;margin-top:2px}
+    .battlefield-ai-seal{margin-left:auto;align-self:flex-start;display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid rgba(255,166,95,.6);border-radius:11px;background:rgba(37,21,16,.72);color:#ffe1b4;font:900 .58rem 'Nunito Sans',sans-serif;letter-spacing:.12em}
+    .battlefield-ai-orb{width:11px;height:11px;border-radius:50%;background:#ff8a43;box-shadow:0 0 0 5px rgba(255,138,67,.12),0 0 16px #ff683b;animation:orbPulse 2s ease-in-out infinite}
+    .battle-ember{position:absolute;z-index:1;bottom:-18px;width:5px;height:5px;border-radius:50%;background:#ffb45f;box-shadow:0 0 10px 3px rgba(255,102,37,.68);animation:emberRise 5s linear infinite}
+    .battle-ember.e1{left:12%;animation-delay:-1s}.battle-ember.e2{left:27%;animation-delay:-3s}.battle-ember.e3{left:44%;animation-delay:-.5s}.battle-ember.e4{left:63%;animation-delay:-2s}.battle-ember.e5{left:78%;animation-delay:-4s}.battle-ember.e6{left:91%;animation-delay:-1.8s}
+    .battle-smoke{position:absolute;z-index:0;bottom:8%;width:150px;height:90px;border-radius:50%;background:rgba(22,24,22,.35);filter:blur(26px);animation:smokeDrift 9s ease-in-out infinite}
+    .battle-smoke.s1{left:12%}.battle-smoke.s2{left:53%;animation-delay:-4s}.battle-smoke.s3{right:4%;animation-delay:-6s}
+    @keyframes emberRise{0%{transform:translate3d(0,0,0) scale(.5);opacity:0}12%{opacity:.9}100%{transform:translate3d(25px,-440px,0) scale(1.25);opacity:0}}
+    @keyframes smokeDrift{0%,100%{transform:translate3d(0,0,0) scale(.9);opacity:.24}50%{transform:translate3d(22px,-17px,0) scale(1.2);opacity:.5}}
+    @keyframes heroIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+    @keyframes orbPulse{0%,100%{transform:scale(.9);opacity:.8}50%{transform:scale(1.18);opacity:1}}
+    .army-card{padding:9px 8px;border:1px solid rgba(255,208,116,.31);border-radius:12px;background:linear-gradient(150deg,#4b5a37,#27372a);text-align:center;min-height:138px}
+    .army-card img{height:76px;width:100%;object-fit:contain;filter:drop-shadow(0 4px 7px rgba(0,0,0,.38))}
+    .army-card-name{font:400 .78rem 'Lilita One',sans-serif;color:#fff0d3;min-height:31px;display:flex;align-items:center;justify-content:center}
+    .spell-card{padding:8px 6px;border:1px solid rgba(188,139,255,.36);border-radius:11px;background:linear-gradient(150deg,#49365b,#282237);text-align:center;min-height:120px}
+    .spell-card img{height:60px;width:100%;object-fit:contain;filter:drop-shadow(0 3px 7px rgba(0,0,0,.42))}
+    .spell-card-name{font:400 .68rem 'Lilita One',sans-serif;color:#f5e9ff;min-height:30px;display:flex;justify-content:center;align-items:center}
+    .attack-panel{padding:14px;border:1px solid rgba(255,198,118,.28);border-radius:14px;background:linear-gradient(150deg,rgba(83,53,36,.96),rgba(34,29,24,.98));box-shadow:0 10px 22px rgba(0,0,0,.25)}
+    .advisor-card{border:1px solid rgba(200,159,255,.38);border-radius:15px;padding:14px;background:radial-gradient(circle at 10% 0%,rgba(180,119,255,.22),transparent 43%),linear-gradient(145deg,#403452,#201d2a);box-shadow:0 10px 24px rgba(0,0,0,.26)}
+    .advisor-portrait{height:145px;width:100%;object-fit:contain;filter:drop-shadow(0 5px 10px rgba(0,0,0,.46));animation:heroIdle 5s ease-in-out infinite}
+    .victory-preview{border:2px solid #ffe07b;border-radius:14px;padding:17px;background:radial-gradient(circle at 50% 100%,rgba(255,174,41,.28),transparent 55%),linear-gradient(145deg,#59421e,#2d291d);text-align:center;animation:victoryPop .5s cubic-bezier(.2,.9,.2,1) both}
+    .victory-stars{font-size:2.4rem;letter-spacing:.2em;color:#ffe66f;text-shadow:0 2px 16px #ff8b24;animation:starGlow 1s ease-in-out infinite alternate}
+    .victory-copy{font:400 1rem 'Lilita One',sans-serif;color:#fff2c9;margin-top:5px}
+    @keyframes victoryPop{0%{transform:scale(.82);opacity:0}100%{transform:scale(1);opacity:1}}
+    @keyframes starGlow{from{filter:brightness(.92);transform:scale(.99)}to{filter:brightness(1.25);transform:scale(1.04)}}
+    .draft-status{padding:9px 11px;border:1px solid rgba(255,214,130,.3);border-radius:10px;background:rgba(0,0,0,.2);color:#f1dfbd;font:800 .68rem 'Nunito Sans',sans-serif}
+    @media(max-width:800px){.room-banner{min-height:155px}.room-banner-copy{padding:20px}.room-banner-mark{display:none}.battlefield-stage{min-height:490px}.battlefield-stage-copy{padding:18px 17px 185px}.battlefield-hero-lineup{left:10px;right:10px;gap:6px}.battlefield-hero{width:82px;padding:6px 4px}.battlefield-hero img{height:67px}.battlefield-ai-seal{display:none}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+    /* SCOUT fantasy-game design system */
+    .room-banner{position:relative;isolation:isolate;overflow:hidden;min-height:178px;margin:4px 0 14px;border:2px solid rgba(255,214,112,.55);border-radius:18px;background:#263d2b;box-shadow:0 14px 28px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.18)}
+    .room-banner-art{position:absolute;inset:0;z-index:-3;background:linear-gradient(110deg,#354e30,#1c2c20)}
+    .room-banner-image{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center 43%;filter:saturate(1.16) contrast(1.04) brightness(.78);transform:scale(1.015)}
+    .room-banner-shade{position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,rgba(13,25,16,.94) 0%,rgba(15,28,17,.79) 42%,rgba(15,25,17,.12) 100%),linear-gradient(0deg,rgba(10,17,11,.35),transparent 65%)}
+    .room-banner-copy{position:relative;z-index:2;padding:25px 28px;max-width:760px}
+    .room-banner-eyebrow{font:900 .62rem 'Nunito Sans',sans-serif;letter-spacing:.19em;color:#ffe08b;text-transform:uppercase;margin-bottom:7px}
+    .room-banner-title{font:400 clamp(1.65rem,3vw,2.7rem) 'Lilita One',sans-serif;line-height:.98;letter-spacing:.025em;color:#fff4d9;text-shadow:0 3px 12px rgba(0,0,0,.55)}
+    .room-banner-description{font:700 .78rem 'Nunito Sans',sans-serif;color:#f0dfbf;margin-top:10px;max-width:570px;line-height:1.5;text-shadow:0 2px 6px rgba(0,0,0,.65)}
+    .room-banner-mark{position:absolute;right:17px;bottom:13px;z-index:2;padding:7px 10px;border:1px solid rgba(255,224,140,.48);border-radius:8px;background:rgba(22,28,18,.54);color:#ffe49a;font:900 .55rem 'Nunito Sans',sans-serif;letter-spacing:.13em}
+    .room-banner-mark span{display:block;color:#e3d0a7;font-size:.43rem;letter-spacing:.18em;margin-top:3px}
+    .room-banner.workshop{border-color:#d6a36b}.room-banner.heroes{border-color:#e4c06b}.room-banner.arcane{border-color:#bda3fa}.room-banner.war{border-color:#db8060}.room-banner.codex{border-color:#8ecf9b}.room-banner.oracle{border-color:#a8b6ec}
+    .section-heading{margin-top:1.25rem}
+    .section-title{font-size:1.12rem!important}
+    .game-panel,.resource-card,.hero-card,.codex-item-card,.codex-card,.room-banner,.battlefield-stage,.army-card,.spell-card{box-shadow:0 10px 22px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.07)}
+    .game-panel{border-width:1.5px}
+    .hero-card,.codex-item-card,.codex-card,.army-card,.spell-card{transition:transform .2s cubic-bezier(.2,.8,.2,1),filter .2s,border-color .2s,box-shadow .2s}
+    .hero-card:hover,.codex-item-card:hover,.codex-card:hover,.army-card:hover,.spell-card:hover{transform:translateY(-5px) scale(1.018);filter:saturate(1.12);box-shadow:0 15px 28px rgba(0,0,0,.32)}
+    .stButton>button{min-height:2.55rem;border-radius:11px;background:linear-gradient(180deg,#ffe18a 0%,#e1a63e 52%,#b97026 100%);border:1px solid #ffe6a9;box-shadow:0 4px 0 #70431c,0 8px 15px rgba(0,0,0,.24);font-family:'Lilita One',sans-serif!important;font-size:.92rem!important;letter-spacing:.035em;transition:transform .15s,filter .15s,box-shadow .15s}
+    .stButton>button:hover{transform:translateY(-2px);filter:brightness(1.08) saturate(1.1);box-shadow:0 6px 0 #70431c,0 12px 20px rgba(0,0,0,.28)}
+    .stButton>button:active{transform:translateY(2px);box-shadow:0 2px 0 #70431c}
+    .stTextInput input,.stNumberInput input,.stSelectbox div[data-baseweb="select"]>div,.stMultiSelect div[data-baseweb="select"]>div{border-radius:9px!important;border:1px solid rgba(255,211,112,.42)!important;box-shadow:inset 0 2px 7px rgba(0,0,0,.18)}
+    .stCheckbox label p,.stRadio label p,.stMultiSelect label p,.stSelectbox label p,.stNumberInput label p{font-family:'Nunito Sans',sans-serif!important;font-weight:800!important;color:#f4e6c7!important}
+    .battlefield-stage{position:relative;isolation:isolate;overflow:hidden;min-height:425px;border:2px solid rgba(255,171,90,.62);border-radius:18px;background:radial-gradient(ellipse at 52% 100%,#8a4127 0%,#492a20 42%,#15251d 100%);box-shadow:0 18px 36px rgba(0,0,0,.36);margin:8px 0 15px}
+    .battlefield-scene{position:absolute;inset:0;z-index:-4;width:100%;height:100%;object-fit:cover;filter:brightness(.58) saturate(1.2) contrast(1.08)}
+    .battlefield-target{position:absolute;inset:0;z-index:-4;width:100%;height:100%;object-fit:contain;background:#121a18}
+    .battlefield-vignette{position:absolute;inset:0;z-index:-3;background:linear-gradient(90deg,rgba(11,16,14,.88),rgba(14,19,16,.36) 58%,rgba(15,19,17,.52)),linear-gradient(0deg,rgba(20,12,9,.74),transparent 55%,rgba(12,17,16,.32))}
+    .battlefield-stage-copy{position:relative;z-index:3;padding:23px 25px 160px;max-width:700px}
+    .battlefield-kicker{font:900 .62rem 'Nunito Sans',sans-serif;letter-spacing:.2em;color:#ffc27e;text-transform:uppercase}
+    .battlefield-title{font:400 clamp(2rem,4.2vw,3.5rem) 'Lilita One',sans-serif;color:#fff0d6;line-height:.96;margin-top:8px;text-shadow:0 4px 17px #180d08}
+    .battlefield-copy{font:800 .8rem 'Nunito Sans',sans-serif;color:#f3dfc1;margin-top:10px;max-width:480px;line-height:1.5;text-shadow:0 2px 8px #130c09}
+    .battlefield-stamps{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+    .battlefield-stamp{padding:7px 10px;border:1px solid rgba(255,220,165,.43);border-radius:8px;background:rgba(20,22,18,.57);font:900 .54rem 'Nunito Sans',sans-serif;letter-spacing:.08em;color:#ffe8c1}
+    .battlefield-hero-lineup{position:absolute;z-index:4;left:20px;right:20px;bottom:15px;display:flex;align-items:flex-end;gap:12px}
+    .battlefield-hero{width:98px;min-width:0;text-align:center;padding:8px 7px 6px;border:1px solid rgba(255,213,125,.44);border-radius:12px;background:linear-gradient(180deg,rgba(64,49,32,.6),rgba(15,22,17,.9));backdrop-filter:blur(6px)}
+    .battlefield-hero img{height:82px;width:100%;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.7));animation:heroIdle 4.5s ease-in-out infinite}
+    .battlefield-hero-name{font:400 .68rem 'Lilita One',sans-serif;color:#fff0d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .battlefield-hero-level{font:900 .5rem 'Nunito Sans',sans-serif;color:#ffce78;margin-top:2px}
+    .battlefield-ai-seal{margin-left:auto;align-self:flex-start;display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid rgba(255,166,95,.6);border-radius:11px;background:rgba(37,21,16,.72);color:#ffe1b4;font:900 .58rem 'Nunito Sans',sans-serif;letter-spacing:.12em}
+    .battlefield-ai-orb{width:11px;height:11px;border-radius:50%;background:#ff8a43;box-shadow:0 0 0 5px rgba(255,138,67,.12),0 0 16px #ff683b;animation:orbPulse 2s ease-in-out infinite}
+    .battle-ember{position:absolute;z-index:1;bottom:-18px;width:5px;height:5px;border-radius:50%;background:#ffb45f;box-shadow:0 0 10px 3px rgba(255,102,37,.68);animation:emberRise 5s linear infinite}
+    .battle-ember.e1{left:12%;animation-delay:-1s}.battle-ember.e2{left:27%;animation-delay:-3s}.battle-ember.e3{left:44%;animation-delay:-.5s}.battle-ember.e4{left:63%;animation-delay:-2s}.battle-ember.e5{left:78%;animation-delay:-4s}.battle-ember.e6{left:91%;animation-delay:-1.8s}
+    .battle-smoke{position:absolute;z-index:0;bottom:8%;width:150px;height:90px;border-radius:50%;background:rgba(22,24,22,.35);filter:blur(26px);animation:smokeDrift 9s ease-in-out infinite}
+    .battle-smoke.s1{left:12%}.battle-smoke.s2{left:53%;animation-delay:-4s}.battle-smoke.s3{right:4%;animation-delay:-6s}
+    @keyframes emberRise{0%{transform:translate3d(0,0,0) scale(.5);opacity:0}12%{opacity:.9}100%{transform:translate3d(25px,-440px,0) scale(1.25);opacity:0}}
+    @keyframes smokeDrift{0%,100%{transform:translate3d(0,0,0) scale(.9);opacity:.24}50%{transform:translate3d(22px,-17px,0) scale(1.2);opacity:.5}}
+    @keyframes heroIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+    @keyframes orbPulse{0%,100%{transform:scale(.9);opacity:.8}50%{transform:scale(1.18);opacity:1}}
+    .army-card{padding:9px 8px;border:1px solid rgba(255,208,116,.31);border-radius:12px;background:linear-gradient(150deg,#4b5a37,#27372a);text-align:center;min-height:138px}
+    .army-card img{height:76px;width:100%;object-fit:contain;filter:drop-shadow(0 4px 7px rgba(0,0,0,.38))}
+    .army-card-name{font:400 .78rem 'Lilita One',sans-serif;color:#fff0d3;min-height:31px;display:flex;align-items:center;justify-content:center}
+    .spell-card{padding:8px 6px;border:1px solid rgba(188,139,255,.36);border-radius:11px;background:linear-gradient(150deg,#49365b,#282237);text-align:center;min-height:120px}
+    .spell-card img{height:60px;width:100%;object-fit:contain;filter:drop-shadow(0 3px 7px rgba(0,0,0,.42))}
+    .spell-card-name{font:400 .68rem 'Lilita One',sans-serif;color:#f5e9ff;min-height:30px;display:flex;justify-content:center;align-items:center}
+    .attack-panel{padding:14px;border:1px solid rgba(255,198,118,.28);border-radius:14px;background:linear-gradient(150deg,rgba(83,53,36,.96),rgba(34,29,24,.98));box-shadow:0 10px 22px rgba(0,0,0,.25)}
+    .advisor-card{border:1px solid rgba(200,159,255,.38);border-radius:15px;padding:14px;background:radial-gradient(circle at 10% 0%,rgba(180,119,255,.22),transparent 43%),linear-gradient(145deg,#403452,#201d2a);box-shadow:0 10px 24px rgba(0,0,0,.26)}
+    .advisor-portrait{height:145px;width:100%;object-fit:contain;filter:drop-shadow(0 5px 10px rgba(0,0,0,.46));animation:heroIdle 5s ease-in-out infinite}
+    .victory-preview{border:2px solid #ffe07b;border-radius:14px;padding:17px;background:radial-gradient(circle at 50% 100%,rgba(255,174,41,.28),transparent 55%),linear-gradient(145deg,#59421e,#2d291d);text-align:center;animation:victoryPop .5s cubic-bezier(.2,.9,.2,1) both}
+    .victory-stars{font-size:2.4rem;letter-spacing:.2em;color:#ffe66f;text-shadow:0 2px 16px #ff8b24;animation:starGlow 1s ease-in-out infinite alternate}
+    .victory-copy{font:400 1rem 'Lilita One',sans-serif;color:#fff2c9;margin-top:5px}
+    @keyframes victoryPop{0%{transform:scale(.82);opacity:0}100%{transform:scale(1);opacity:1}}
+    @keyframes starGlow{from{filter:brightness(.92);transform:scale(.99)}to{filter:brightness(1.25);transform:scale(1.04)}}
+    .draft-status{padding:9px 11px;border:1px solid rgba(255,214,130,.3);border-radius:10px;background:rgba(0,0,0,.2);color:#f1dfbd;font:800 .68rem 'Nunito Sans',sans-serif}
+    @media(max-width:800px){.room-banner{min-height:155px}.room-banner-copy{padding:20px}.room-banner-mark{display:none}.battlefield-stage{min-height:490px}.battlefield-stage-copy{padding:18px 17px 185px}.battlefield-hero-lineup{left:10px;right:10px;gap:6px}.battlefield-hero{width:82px;padding:6px 4px}.battlefield-hero img{height:67px}.battlefield-ai-seal{display:none}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
     </style>
     """,
     unsafe_allow_html=True,
@@ -448,14 +594,14 @@ player_name = player.get("name", "Chief")
 town_hall = player.get("town_hall_level", "—")
 
 PAGES = [
-    "🏰  Kingdom Overview",
-    "🏘️  Village Intelligence",
+    "🏰  Command Centre",
+    "🛠️  Base Intelligence",
     "🦸  Hero Hall",
-    "⚒️  Upgrade Forge",
-    "⚔️  War Planner",
-    "🧩  Game Codex",
+    "🧙  Strategy Lab",
+    "⚔️  Battle Intelligence",
+    "📚  Game Codex",
     "🧠  AI Dispatches",
-    "🗺️  Battle Map",
+    "🔥  Attack",
 ]
 
 with st.sidebar:
@@ -532,6 +678,7 @@ def live_countdown(label: str, value: Any, style: str = "timer"):
 # ---------------------------------------------------------------------------
 
 if page == PAGES[0]:
+    room_banner("HOME VILLAGE", "COMMAND CENTRE", "A calm view of your kingdom, economy and next move.", "game/sceneries/classic_scenery.webp", "command")
     section("KINGDOM OVERVIEW", "THE KINGDOM IS ALIVE", "Your village command deck · local account state")
     king_image = image_html("heroes/barbarian_king.png", "Barbarian King", "banner-king", "INSTALL GAME ART")
     queen_image = image_html("heroes/archer_queen.png", "Archer Queen", "banner-queen", "INSTALL GAME ART")
@@ -717,6 +864,7 @@ if page == PAGES[0]:
 # ---------------------------------------------------------------------------
 
 elif page == PAGES[1]:
+    room_banner("BUILDER'S WORKSHOP", "BASE INTELLIGENCE", "Builder queues, research capacity and village readiness.", "game/sceneries/toy_workshop_scenery.webp", "workshop")
     section("VILLAGE INTELLIGENCE", "YOUR VILLAGE, UP CLOSE", "Resource stores · builders · research · heroes · war calendar")
     st.markdown(f'<div class="notice"><b>{esc(origin_label)}:</b> {esc(origin_copy)}</div>', unsafe_allow_html=True)
     left, right = st.columns([1.03, .97], gap="medium")
@@ -788,6 +936,7 @@ elif page == PAGES[1]:
 # ---------------------------------------------------------------------------
 
 elif page == PAGES[2]:
+    room_banner("HALL OF CHAMPIONS", "HERO HALL", "Meet the guardians recorded in your village and inspect their equipment.", "game/sceneries/champion_scenery.webp", "heroes")
     section("HERO HALL", "THE GUARDIANS OF YOUR KINGDOM", "Inspect player heroes, upgrade state and equipped items", "red")
     if not heroes:
         empty_panel("NO HERO DATA", "The local village state does not contain hero records.", "🦸")
@@ -854,6 +1003,7 @@ elif page == PAGES[2]:
 # ---------------------------------------------------------------------------
 
 elif page == PAGES[3]:
+    room_banner("ARCANE RESEARCH", "STRATEGY LAB", "Test upgrade affordability and inspect research capacity using supplied values.", "game/sceneries/crystal_caverns_scenery.webp", "arcane")
     section("UPGRADE & ECONOMY AGENT", "THE UPGRADE FORGE", "Affordability · idle builders · resource allocation")
     st.markdown('<div class="notice"><b>DATA RULE:</b> Existing upgrade catalogues and candidate prices are not included in the starter JSON. The quick calculator below evaluates only values you enter; it does not claim to know Clash upgrade prices.</div>', unsafe_allow_html=True)
     active = builders.get("active_upgrades", []) if isinstance(builders.get("active_upgrades", []), list) else []
@@ -932,6 +1082,7 @@ elif page == PAGES[3]:
 # ---------------------------------------------------------------------------
 
 elif page == PAGES[4]:
+    room_banner("CLAN WAR ROOM", "BATTLE INTELLIGENCE", "Protect hero availability and prepare around recorded war windows.", "game/sceneries/dark_ages_scenery.webp", "war")
     section("WAR SCHEDULER AGENT", "THE CLAN WAR WAR-ROOM", "Protect hero availability before battle begins", "red")
     st.markdown('<div class="notice"><b>HOW CONFLICTS ARE CHECKED:</b> recorded hero completion timestamps are compared with the recorded war start. It is a local scheduling projection, not live game telemetry.</div>', unsafe_allow_html=True)
     if not wars:
@@ -974,6 +1125,7 @@ elif page == PAGES[4]:
 # ---------------------------------------------------------------------------
 
 elif page == PAGES[5]:
+    room_banner("THE ARCHIVE", "GAME CODEX", "A searchable library of troops, heroes, spells, equipment and defences.", "game/sceneries/clashy_constructs_scenery.webp", "codex")
     section("THE CLASH CODEX", "THE COMPLETE GAME ARMOURY", "Actual game art · searchable reference library · local images")
     st.markdown(
         '<div class="notice"><b>UNOFFICIAL REFERENCE LIBRARY:</b> Artwork and catalogue entries are community-maintained references. '
@@ -1111,6 +1263,7 @@ elif page == PAGES[5]:
 # ---------------------------------------------------------------------------
 
 elif page == PAGES[6]:
+    room_banner("ORACLE CHAMBER", "AI DISPATCHES", "Evidence-led priorities from the agents, with player approval always in control.", "game/sceneries/space_scenery.webp", "oracle")
     section("THE STRATEGIST'S DESK", "AI DISPATCHES", "Priorities, reasons, evidence and player approval", "purple")
     st.markdown(f'<div class="notice"><b>{esc(origin_label)}:</b> {esc(origin_copy)} Confidence and evidence appear only when supplied by an agent.</div>', unsafe_allow_html=True)
     if not recommendations:
@@ -1132,35 +1285,245 @@ elif page == PAGES[6]:
 
 
 # ---------------------------------------------------------------------------
-# Battle Map — integration point for the Computer Vision Lead
+# ---------------------------------------------------------------------------
+# Attack — immersive battlefield and local composition planner
 # ---------------------------------------------------------------------------
 
 else:
-    section("BATTLE INTELLIGENCE", "ENEMY SCOUTING MAP", "Base image intake · computer vision integration slot", "red")
-    st.markdown('<div class="notice"><b>CV TEAM BOUNDARY:</b> This screen previews an image locally. It does not run detection or modify the Computer Vision module. That integration must use the shared agent contract.</div>', unsafe_allow_html=True)
-    left, right = st.columns([1.05, .95], gap="medium")
-    with left:
-        section("SCOUTING INPUT", "UPLOAD AN ENEMY BASE IMAGE", "Local preview only")
-        uploaded = st.file_uploader("Choose base screenshot", type=["png", "jpg", "jpeg", "webp"], label_visibility="collapsed")
-        if uploaded:
-            st.image(uploaded, caption="Enemy base image · local preview", use_container_width=True)
-        else:
-            empty_panel("NO ENEMY BASE LOADED", "Upload a screenshot to preview the image before passing it to the Computer Vision agent.", "🗺")
-    with right:
-        section("INTELLIGENCE PIPELINE", "BATTLE ANALYSIS", "Reserved for CV and orchestration outputs", "red")
-        stages = [
-            ("01", "BASE IMAGE INTAKE", "Awaiting uploaded image"),
-            ("02", "BUILDING DETECTION", "Computer Vision integration pending"),
-            ("03", "THREAT ASSESSMENT", "Threat map not supplied"),
-            ("04", "ATTACK STRATEGY", "Orchestration integration pending"),
-            ("05", "TACTICAL VERIFICATION", "Verification output not supplied"),
+    st.markdown(
+        '<div class="notice"><b>PLAYER-CONTROLLED PLANNING:</b> Upload a target base and prepare a draft army. '
+        'The screen previews your input locally; building detection and tactical recommendations remain pending until '
+        'the Computer Vision and Orchestration agents return results. S.C.O.U.T. never controls the game client.</div>',
+        unsafe_allow_html=True,
+    )
+
+    uploaded = st.file_uploader(
+        "UPLOAD ENEMY BASE SCREENSHOT",
+        type=["png", "jpg", "jpeg", "webp"],
+        key="attack_base_upload",
+        help="Local preview only. The file is not sent to an agent by this dashboard.",
+    )
+    if uploaded:
+        upload_bytes = uploaded.getvalue()
+        upload_mime = uploaded.type if uploaded.type in {"image/png", "image/jpeg", "image/webp"} else "image/png"
+        encoded_target = base64.b64encode(upload_bytes).decode("ascii")
+        battlefield_art = (
+            f'<img class="battlefield-target" src="data:{upload_mime};base64,{encoded_target}" '
+            f'alt="Uploaded enemy base screenshot preview">'
+        )
+        battlefield_status = "TARGET IMAGE LOADED · LOCAL PREVIEW"
+    else:
+        battlefield_art = image_html(
+            "game/sceneries/war_arena_scenery.webp",
+            "Clash war arena scenery",
+            "battlefield-scene",
+            "RUN GAME ASSET SYNC",
+        )
+        battlefield_status = "WAR ARENA SCENERY · UPLOAD A TARGET BASE TO BEGIN"
+
+    hero_showcase = []
+    for hero in heroes[:4]:
+        hero_name = str(hero.get("name", "Unknown hero"))
+        hero_asset = {
+            "Barbarian King": "heroes/barbarian_king.png",
+            "Archer Queen": "heroes/archer_queen.png",
+            "Grand Warden": "heroes/grand_warden.png",
+            "Royal Champion": "heroes/royal_champion.png",
+        }.get(hero_name, HERO_ASSETS.get(hero_name, ""))
+        hero_image = image_html(hero_asset, hero_name, "battlefield-hero-art", "NO PORTRAIT")
+        hero_level = hero.get("level", "—")
+        hero_showcase.append(
+            f'<div class="battlefield-hero">{hero_image}'
+            f'<div class="battlefield-hero-name">{esc(hero_name)}</div>'
+            f'<div class="battlefield-hero-level">LEVEL {esc(hero_level)}</div></div>'
+        )
+    hero_lineup_html = "".join(hero_showcase) if hero_showcase else (
+        '<div class="battlefield-hero"><div class="battlefield-hero-name">HERO DATA NOT SYNCED</div>'
+        '<div class="battlefield-hero-level">ADD PLAYER RECORDS</div></div>'
+    )
+
+    st.markdown(
+        f'<div class="battlefield-stage">{battlefield_art}'
+        '<div class="battlefield-vignette"></div>'
+        '<div class="battle-smoke s1"></div><div class="battle-smoke s2"></div><div class="battle-smoke s3"></div>'
+        '<span class="battle-ember e1"></span><span class="battle-ember e2"></span>'
+        '<span class="battle-ember e3"></span><span class="battle-ember e4"></span>'
+        '<span class="battle-ember e5"></span><span class="battle-ember e6"></span>'
+        '<div class="battlefield-stage-copy"><div class="battlefield-kicker">SCOUT · ATTACK THEATRE</div>'
+        '<div class="battlefield-title">PLAN THE<br>PERFECT STRIKE.</div>'
+        '<div class="battlefield-copy">Study the target, assemble your force and review the intelligence pipeline. '
+        'The final command always stays with the Chief.</div>'
+        f'<div class="battlefield-stamps"><span class="battlefield-stamp">{esc(battlefield_status)}</span>'
+        '<span class="battlefield-stamp">CV ANALYSIS · PENDING</span></div></div>'
+        '<div class="battlefield-ai-seal"><span class="battlefield-ai-orb"></span>TACTICAL ORACLE · STANDBY</div>'
+        f'<div class="battlefield-hero-lineup">{hero_lineup_html}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+    attack_left, attack_right = st.columns([1.42, .78], gap="medium")
+    with attack_left:
+        section("ARMY CAMP", "BUILD YOUR ATTACK FORCE", "Set quantities for your own draft · no game action is triggered", "red")
+        troop_columns = st.columns(5, gap="small")
+        troop_total = 0
+        for idx, (troop_name, troop_path) in enumerate(TROOP_ASSETS):
+            key = f"attack_troop_{troop_name.lower().replace(' ', '_').replace('.', '')}"
+            with troop_columns[idx]:
+                troop_image = image_html(troop_path, troop_name, "army-troop-image", "NO ART")
+                st.markdown(
+                    f'<div class="army-card">{troop_image}'
+                    f'<div class="army-card-name">{esc(troop_name)}</div></div>',
+                    unsafe_allow_html=True,
+                )
+                count = st.number_input(
+                    f"{troop_name} count",
+                    min_value=0,
+                    max_value=50,
+                    value=0,
+                    step=1,
+                    key=key,
+                )
+                troop_total += int(count)
+
+        section("SPELL FACTORY", "CHOOSE YOUR SPELL SUPPORT", "Select reference spells for the local draft", "purple")
+        spell_columns = st.columns(4, gap="small")
+        selected_spells = []
+        for idx, (spell_name, spell_path, _) in enumerate(SPELL_ASSETS):
+            with spell_columns[idx % 4]:
+                spell_image = image_html(spell_path, spell_name, "army-spell-image", "NO ART")
+                st.markdown(
+                    f'<div class="spell-card">{spell_image}'
+                    f'<div class="spell-card-name">{esc(spell_name)}</div></div>',
+                    unsafe_allow_html=True,
+                )
+                if st.checkbox("Add spell", key=f"attack_spell_{idx}"):
+                    selected_spells.append(spell_name)
+
+        hero_names = [str(hero.get("name", "Unknown hero")) for hero in heroes]
+        default_heroes = [
+            name for name in hero_names
+            if not (find_hero(name, heroes) or {}).get("upgrading")
         ]
-        for number, name, desc in stages:
+        selected_heroes = st.multiselect(
+            "HERO DEPLOYMENT",
+            hero_names,
+            default=default_heroes,
+            key="attack_hero_selection",
+            help="Only heroes present in your local village state are listed.",
+        ) if hero_names else []
+        summary_cols = st.columns(3)
+        summary_cols[0].metric("Troops in draft", troop_total)
+        summary_cols[1].metric("Spells selected", len(selected_spells))
+        summary_cols[2].metric("Heroes selected", len(selected_heroes))
+
+        draft_col, clear_col = st.columns([.68, .32])
+        with draft_col:
+            if st.button("SAVE LOCAL ARMY DRAFT", key="save_attack_draft", use_container_width=True):
+                st.session_state["attack_draft"] = {
+                    "troops": {
+                        name: int(st.session_state.get(f"attack_troop_{name.lower().replace(' ', '_').replace('.', '')}", 0) or 0)
+                        for name, _ in TROOP_ASSETS
+                    },
+                    "spells": list(selected_spells),
+                    "heroes": list(selected_heroes),
+                    "target_name": uploaded.name if uploaded else None,
+                    "saved_at": datetime.now().astimezone().isoformat(),
+                }
+        with clear_col:
+            if st.button("CLEAR DRAFT", key="clear_attack_draft", use_container_width=True):
+                for troop_name, _ in TROOP_ASSETS:
+                    troop_key = f"attack_troop_{troop_name.lower().replace(' ', '_').replace('.', '')}"
+                    st.session_state[troop_key] = 0
+                for idx, _ in enumerate(SPELL_ASSETS):
+                    st.session_state[f"attack_spell_{idx}"] = False
+                st.session_state["attack_hero_selection"] = []
+                st.session_state["attack_draft"] = None
+                st.rerun()
+
+        saved_draft = st.session_state.get("attack_draft")
+        if saved_draft:
+            drafted_units = sum(saved_draft.get("troops", {}).values())
             st.markdown(
-                f'<div class="builder-card"><div class="builder-icon">{number}</div><div class="builder-info">'
-                f'<div class="builder-name">{esc(name)}</div><div class="builder-date">{esc(desc)}</div></div>{pill("PENDING", "neutral")}</div>',
+                f'<div class="draft-status">LOCAL DRAFT READY · {drafted_units} TROOPS · '
+                f'{len(saved_draft.get("spells", []))} SPELLS · {len(saved_draft.get("heroes", []))} HEROES'
+                f' · NOT SENT TO GAME OR AGENT</div>',
                 unsafe_allow_html=True,
             )
+
+    with attack_right:
+        section("TACTICAL ORACLE", "AI ATTACK ADVISOR", "Agent outputs only · no invented battle analysis", "purple")
+        grand_warden = image_html("heroes/grand_warden.png", "Grand Warden", "advisor-portrait", "NO PORTRAIT")
+        st.markdown(
+            f'<div class="advisor-card"><div style="display:flex;align-items:center;gap:10px">'
+            f'<div style="width:104px;flex:none">{grand_warden}</div><div>'
+            '<div class="panel-tag">THE GRAND STRATEGIST</div>'
+            '<div class="panel-title">Your advisor is listening.</div>'
+            '<div class="panel-copy">Upload a base and connect the analysis agents to receive threat priorities and an explainable attack plan.</div>'
+            '</div></div></div>',
+            unsafe_allow_html=True,
+        )
+
+        section("INTELLIGENCE PIPELINE", "BATTLE ANALYSIS", "Current integration state", "red")
+        stages = [
+            ("01", "BASE IMAGE INTAKE", "Target screenshot uploaded" if uploaded else "Awaiting target screenshot", bool(uploaded)),
+            ("02", "BUILDING DETECTION", "Awaiting Computer Vision output", False),
+            ("03", "THREAT ASSESSMENT", "Awaiting verified threat map", False),
+            ("04", "ATTACK STRATEGY", "Awaiting Orchestration output", False),
+            ("05", "TACTICAL REVIEW", "Awaiting Chief Reviewer output", False),
+        ]
+        for number, name, desc, complete in stages:
+            status_pill = pill("INPUT RECEIVED", "good") if complete else pill("PENDING", "neutral")
+            st.markdown(
+                f'<div class="builder-card"><div class="builder-icon">{number}</div><div class="builder-info">'
+                f'<div class="builder-name">{esc(name)}</div><div class="builder-date">{esc(desc)}</div>'
+                f'</div>{status_pill}</div>',
+                unsafe_allow_html=True,
+            )
+
+        attack_recommendations = [
+            item for item in recommendations
+            if any(term in (str(item.get("title", "")) + " " + str(item.get("reason", ""))).casefold()
+                   for term in ("attack", "base", "troop", "spell", "battle", "target"))
+        ]
+        section("VERIFIED DISPATCHES", "ATTACK NOTES", "Only attack-specific recommendations from local agent data", "purple")
+        if attack_recommendations:
+            for item in attack_recommendations:
+                st.markdown(
+                    f'<div class="conflict"><div class="conflict-title">{esc(item.get("title", "Attack note"))}</div>'
+                    f'<div class="conflict-copy">{esc(item.get("reason", "No reason supplied."))}</div></div>',
+                    unsafe_allow_html=True,
+                )
+        else:
+            empty_panel("NO ATTACK DISPATCHES", "No attack-specific agent recommendation is present in the local state.", "✦")
+
+    section("AFTER-ACTION RECORD", "BATTLE HISTORY", "History is displayed only when it exists in the local state", "red")
+    battle_history = state.get("battle_history", state.get("attack_history", []))
+    if isinstance(battle_history, list) and battle_history:
+        for entry in battle_history[:8]:
+            if not isinstance(entry, dict):
+                continue
+            st.markdown(
+                f'<div class="conflict"><div class="conflict-title">{esc(entry.get("name", entry.get("opponent", "Recorded battle")))}</div>'
+                f'<div class="conflict-copy">Date · {esc(entry.get("date", entry.get("at", "Not supplied")))} · '
+                f'Result · {esc(entry.get("result", "Not supplied"))} · Stars · {esc(entry.get("stars", "Not supplied"))}</div></div>',
+                unsafe_allow_html=True,
+            )
+    else:
+        empty_panel("NO BATTLE HISTORY RECORDED", "Connect or enter verified battle records to populate this timeline. No sample results are invented.", "⚔")
+
+    victory_col, info_col = st.columns([.42, .58], gap="medium")
+    with victory_col:
+        if st.button("PREVIEW 3-STAR CELEBRATION", key="preview_victory_fx", use_container_width=True):
+            st.session_state["scout_victory_preview"] = True
+            st.balloons()
+    with info_col:
+        st.caption("Celebration is a visual preview only. It does not represent a completed attack or a predicted result.")
+    if st.session_state.get("scout_victory_preview"):
+        st.markdown(
+            '<div class="victory-preview"><div class="victory-stars">★ ★ ★</div>'
+            '<div class="victory-copy">TRIPLE-STAR VICTORY · VISUAL PREVIEW ONLY</div></div>',
+            unsafe_allow_html=True,
+        )
+
 
 
 st.markdown(
