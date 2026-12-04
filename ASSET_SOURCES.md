@@ -8,6 +8,10 @@ The optional local codex installer downloads structured reference data and image
 
 The static catalog is kept as a reference index. It does not claim that a player has unlocked, equipped, or upgraded any item. Player-owned state must come from the player's own data.
 
+## Page environment artwork
+
+The local room backgrounds are scenery thumbnails from the community-maintained [ClashKingAssets](https://github.com/ClashKingInc/ClashKingAssets) library. The installer downloads a small selected set (Classic, War Arena, Dark Ages, Toy Workshop, Crystal Caverns, Space and Champion) to `assets/game/sceneries/`. They are used as backgrounds for the Command Centre, Attack theatre, Hero Hall, Base Intelligence, Strategy Lab and related rooms. S.C.O.U.T. does not hotlink these images at runtime.
+
 ## Dashboard icons and hero key art
 
 The small dashboard icon set in `assets/heroes/`, `assets/spells/`, `assets/equipment/`, and `assets/troops/` is copied from the game-icon collection maintained in [The-Clashers/The-Clashers-Hub](https://github.com/The-Clashers/The-Clashers-Hub/tree/main/src/assets/game-icons). Its asset README states that the icons originate from the [official Supercell Fankit](https://fankit.supercell.com/d/vkEdmkUCngKw/game-assets). The upstream repository is MIT-licensed as a software project; that license does not replace or grant ownership of Supercell's underlying game artwork, names, or trademarks.
