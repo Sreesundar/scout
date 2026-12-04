@@ -8,6 +8,12 @@ The optional local codex installer downloads structured reference data and image
 
 The static catalog is kept as a reference index. It does not claim that a player has unlocked, equipped, or upgraded any item. Player-owned state must come from the player's own data.
 
+## Dashboard icons and hero key art
+
+The small dashboard icon set in `assets/heroes/`, `assets/spells/`, `assets/equipment/`, and `assets/troops/` is copied from the game-icon collection maintained in [The-Clashers/The-Clashers-Hub](https://github.com/The-Clashers/The-Clashers-Hub/tree/main/src/assets/game-icons). Its asset README states that the icons originate from the [official Supercell Fankit](https://fankit.supercell.com/d/vkEdmkUCngKw/game-assets). The upstream repository is MIT-licensed as a software project; that license does not replace or grant ownership of Supercell's underlying game artwork, names, or trademarks.
+
+The optional image at `assets/art/hero_upgrade_keyart.webp` is the Supercell Hero Upgrade key art shown in [Mooncolony's project credits](https://mooncolony.co/project/supercell-hero-upgrade). Credit for the artwork belongs to the artists Mingzhi Liang, Joel Chin, Mattia Rangoni, Gabriel Rubio, and Yulia Zhokova; art direction by Joris Dewolf; production by Lewis Cranfield. This project uses it only as unofficial, non-commercial fan-project artwork.
+
 ## Supercell fan-content rules
 
 Any use of Supercell artwork or trademarks must follow the [Supercell Fan Content Policy](https://supercell.com/en/fan-content-policy/). In particular, S.C.O.U.T. must remain fan content, not imply Supercell endorsement, and display a clear unofficial-content notice. This is a student demo and must not be sold or monetized as a product.
