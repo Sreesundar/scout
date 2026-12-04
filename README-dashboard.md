@@ -8,8 +8,8 @@ py -m venv .venv
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 
-# Download the full local game-reference codex (units, spells, heroes,
-# pets, equipment, buildings, defenses, traps, magic items and icons)
+# Download the full local game-reference codex, icons and page scenery
+# (units, spells, heroes, pets, equipment, buildings, defenses and environments)
 python scripts/sync_game_codex.py
 
 # Launch the dashboard
@@ -18,16 +18,16 @@ python -m streamlit run app.py
 
 Open http://localhost:8501.
 
-## Dashboard pages
+## Dashboard rooms
 
-- **Kingdom Overview** — player header, resource HUD, hero artwork, AI Coach, builder queue, laboratory, war radar and recommendations.
-- **Village Intelligence** — resource balances, builder queue, laboratory, hero roster and Clan War schedule.
-- **Hero Hall** — actual hero portraits, player levels, upgrade state and equipped items only when supplied by the player.
-- **Upgrade Forge** — affordability preview from entered costs and resource balances; no invented game prices.
-- **War Planner** — compares recorded hero completion times with recorded war start times.
-- **Game Codex** — searchable image catalogue for troops, Super Troops, siege machines, heroes, pets, spells, hero equipment, defenses, crafted defenses, traps, buildings, Builder Base, Clan Capital, magic items and helpers.
-- **AI Dispatches** — recommendation priorities, evidence and confidence when supplied by an agent.
-- **Battle Map** — enemy-base image preview and integration slot for the Computer Vision team's interface.
+- **Command Centre** — peaceful village scenery, resource HUD, hero artwork, AI Coach, builder queue, laboratory, war radar and recommendations.
+- **Base Intelligence** — builder workshop, resource balances, construction queue, research status, hero roster and Clan War calendar.
+- **Hero Hall** — character showcase with player levels, upgrade state and equipped items only when supplied by the player.
+- **Strategy Lab** — upgrade affordability, builder allocation and research capacity, evaluated only from supplied values.
+- **Battle Intelligence** — war-room schedule that compares recorded hero completion times with recorded war start times.
+- **Game Codex** — searchable collection library for troops, Super Troops, siege machines, heroes, pets, spells, hero equipment, defences, crafted defences, traps, buildings, Builder Base, Clan Capital, magic items and helpers.
+- **AI Dispatches** — agent recommendations, evidence, confidence and player-approval boundaries.
+- **Attack** — immersive war-arena scene, local target screenshot preview, troop quantity planner, spell selection, hero deployment, attack-specific dispatch slot and after-action history when supplied. Army drafts are stored only in the Streamlit session and are not sent to the game.
 
 ## Typography
 
