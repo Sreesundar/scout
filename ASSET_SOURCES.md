@@ -24,14 +24,15 @@ Required visible notice:
 
 Supercell and Clash of Clans are trademarks of Supercell.
 
-## Fonts
+## Typography
 
-The visual system is configured to use the following font files **when the developer has a licensed/authorized copy locally**:
+The dashboard loads the following open-source typefaces from Google Fonts:
 
-- `assets/fonts/SupercellMagic.ttf` — display / title font
-- `assets/fonts/CCBackBeat.ttf` — body / compact UI font
+- **Lilita One** — display headings and item names, designed by Juan Montoreano.
+- **Nunito Sans** — interface text and controls.
+- **Barlow Condensed** — resource values, levels and timers.
 
-The project does not redistribute font binaries. Obtain fonts only from an authorized source and make sure your intended use is licensed. The application falls back to similar system/web fonts when those files are absent. Font identification as You Blockhead / Back Beat is community typography research, not an official Supercell font specification.
+These families are distributed under the SIL Open Font License 1.1 in the Google Fonts library. The project uses the hosted CSS and does not redistribute font binaries. A connection to Google Fonts is needed for the custom faces; system-font fallbacks are included.
 
 ## Local asset handling
 
