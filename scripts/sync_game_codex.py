@@ -502,6 +502,36 @@ def build_catalog(data: dict[str, list[dict]], force: bool = False) -> dict:
     return catalog
 
 
+
+
+# Small, real in-game scenery thumbnails used as local page environments.
+# These remain separate from the item codex so the UI can reuse them as room art.
+SCENERY_ASSETS = (
+    "classic_scenery",
+    "war_arena_scenery",
+    "dark_ages_scenery",
+    "toy_workshop_scenery",
+    "crystal_caverns_scenery",
+    "space_scenery",
+    "champion_scenery",
+)
+
+
+def sync_scenery_assets(force: bool = False) -> tuple[int, int]:
+    scenery_root = GAME_ROOT / "sceneries"
+    scenery_root.mkdir(parents=True, exist_ok=True)
+    installed = 0
+    for scenery in SCENERY_ASSETS:
+        destination = scenery_root / f"{scenery}.webp"
+        url = f"{ASSET_BASE}sceneries/{scenery}/thumbnail.webp"
+        if download_first([url], destination, force=force):
+            installed += 1
+            print(f"[scenery] {scenery}: ready")
+        else:
+            print(f"[scenery] {scenery}: unavailable (UI uses its fallback)")
+    return installed, len(SCENERY_ASSETS)
+
+
 def main() -> int:
     import argparse
 
@@ -521,6 +551,8 @@ def main() -> int:
         return 1
 
     build_catalog(data, force=args.force)
+    scenery_installed, scenery_total = sync_scenery_assets(force=args.force)
+    print(f"Scenery environments installed: {scenery_installed}/{scenery_total}")
     return 0
 
 
