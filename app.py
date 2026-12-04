@@ -18,7 +18,6 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent
 STATE_FILE = ROOT / "data" / "village_state.json"
 ASSET_DIR = ROOT / "assets"
-FONT_DIR = ASSET_DIR / "fonts"
 CODEX_PATH = ASSET_DIR / "game_codex.json"
 
 st.set_page_config(
@@ -74,21 +73,6 @@ def image_html(relative_path: str, alt: str, css_class: str = "asset-img", fallb
         f'<span>{esc(alt[:1].upper())}</span><small>{esc(fallback)}</small></div>'
     )
 
-
-def local_font_css() -> str:
-    """Load user-supplied, locally licensed fonts without committing font binaries."""
-    rules = []
-    for family, filename in (
-        ("Supercell Magic", "SupercellMagic.ttf"),
-        ("CC Back Beat", "CCBackBeat.ttf"),
-    ):
-        path = FONT_DIR / filename
-        if path.is_file():
-            encoded = base64.b64encode(path.read_bytes()).decode("ascii")
-            rules.append(
-                f"@font-face{{font-family:'{family}';src:url(data:font/ttf;base64,{encoded}) format('truetype');font-display:swap;}}"
-            )
-    return "<style>" + "".join(rules) + "</style>" if rules else ""
 
 
 def load_game_codex() -> dict[str, Any] | None:
@@ -318,8 +302,6 @@ def equipment_card(name: str, path: str, hero_name: str, reference: bool = True)
 # ---------------------------------------------------------------------------
 # Theme and visual language
 # ---------------------------------------------------------------------------
-
-st.markdown(local_font_css(), unsafe_allow_html=True)
 
 st.markdown(
     """
