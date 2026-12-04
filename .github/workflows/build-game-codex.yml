@@ -1,0 +1,62 @@
+name: Build S.C.O.U.T. Game Codex
+
+on:
+  push:
+    branches:
+      - feature/dashboard-village
+    paths:
+      - ".github/workflows/build-game-codex.yml"
+      - "scripts/sync_game_codex.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scout-game-codex
+  cancel-in-progress: false
+
+jobs:
+  build-game-codex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out dashboard branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Download game reference data and images
+        run: python scripts/sync_game_codex.py
+
+      - name: Validate generated catalogue
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          catalog_path = Path("assets/game_codex.json")
+          assert catalog_path.is_file(), "game_codex.json was not generated"
+          catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+          items = catalog.get("items", [])
+          assert items, "The catalogue contains no items"
+          images = sum(1 for item in items if item.get("image_available"))
+          print(f"Catalogue entries: {len(items)}")
+          print(f"Confirmed local images: {images}")
+          print(f"Entries without an image: {len(items) - images}")
+          PY
+
+      - name: Upload local game codex
+        uses: actions/upload-artifact@v4
+        with:
+          name: scout-game-codex
+          path: |
+            assets/game_codex.json
+            assets/game/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 14
