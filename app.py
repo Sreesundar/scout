@@ -392,6 +392,10 @@ st.markdown(
     @media(max-width:620px){.kingdom-art{opacity:.24;width:55%}.kingdom-copy{width:100%;padding:18px}.topbar{align-items:flex-start;flex-direction:column}.top-badges{justify-content:flex-start}.codex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
     /* SCOUT fantasy-game design system */
+    @keyframes roomEnter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+    .main .block-container{animation:roomEnter .38s cubic-bezier(.2,.8,.2,1) both}
+    .resource-value,.quad-value,.hero-level,.mini-value{animation:counterSettle .42s ease-out both}
+    @keyframes counterSettle{0%{opacity:.55;transform:translateY(5px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
     .room-banner{position:relative;isolation:isolate;overflow:hidden;min-height:178px;margin:4px 0 14px;border:2px solid rgba(255,214,112,.55);border-radius:18px;background:#263d2b;box-shadow:0 14px 28px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.18)}
     .room-banner-art{position:absolute;inset:0;z-index:-3;background:linear-gradient(110deg,#354e30,#1c2c20)}
     .room-banner-image{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center 43%;filter:saturate(1.16) contrast(1.04) brightness(.78);transform:scale(1.015)}
@@ -1377,7 +1381,6 @@ else:
                 count = st.number_input(
                     f"{troop_name} count",
                     min_value=0,
-                    max_value=50,
                     value=0,
                     step=1,
                     key=key,
