@@ -8,10 +8,11 @@ py -m venv .venv
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 
-# Install the local Clash visual asset pack (heroes, spells, troops, equipment)
-python scripts/download_assets.py
+# Download the full local game-reference codex (units, spells, heroes,
+# pets, equipment, buildings, defenses, traps, magic items and icons)
+python scripts/sync_game_codex.py
 
-# Start the dashboard
+# Launch the dashboard
 python -m streamlit run app.py
 ```
 
@@ -19,21 +20,28 @@ Open http://localhost:8501.
 
 ## Dashboard pages
 
-- **Kingdom Overview** — player header, resources, hero hall, AI coach, builder queue, laboratory, war radar and latest alerts.
-- **Village Intelligence** — resource balances, builders, laboratory, hero roster and Clan War schedule.
-- **Hero Hall** — character cards, current status, inspect view and equipment data when supplied by the player.
-- **Upgrade Workshop** — affordability preview only when `upgrade_candidates` with verified costs and currency exists in local JSON.
+- **Kingdom Overview** — player header, resource HUD, hero artwork, AI Coach, builder queue, laboratory, war radar and recommendations.
+- **Village Intelligence** — resource balances, builder queue, laboratory, hero roster and Clan War schedule.
+- **Hero Hall** — actual hero portraits, player levels, upgrade state and equipped items only when supplied by the player.
+- **Upgrade Forge** — affordability preview from entered costs and resource balances; no invented game prices.
 - **War Planner** — compares recorded hero completion times with recorded war start times.
-- **Spell & Equipment Codex** — actual game icon artwork as a visual reference library, not a claim about player ownership.
-- **AI Dispatches** — displays local/agent recommendations and provenance.
-- **Battle Map** — image upload preview/integration slot for the Computer Vision team's interface.
+- **Game Codex** — searchable image catalogue for troops, Super Troops, siege machines, heroes, pets, spells, hero equipment, defenses, crafted defenses, traps, buildings, Builder Base, Clan Capital, magic items and helpers.
+- **AI Dispatches** — recommendation priorities, evidence and confidence when supplied by an agent.
+- **Battle Map** — enemy-base image preview and integration slot for the Computer Vision team's interface.
+
+## Font setup
+
+The UI prefers Supercell Magic for display headings and CC Back Beat for compact body text when locally supplied. Copy authorized/licensed font files to:
+
+- `assets/fonts/SupercellMagic.ttf`
+- `assets/fonts/CCBackBeat.ttf`
+
+The font files are deliberately not included in Git. Without them, the app uses visually similar fallback fonts.
 
 ## Data integrity
 
-The bundled `data/village_state.json` is explicitly sample data. The application shows unknown statistics as unavailable instead of inventing trophies, leagues, attack rates, storage capacities, hero equipment levels, clan information or upgrade prices.
+The bundled `data/village_state.json` is explicitly sample data. The dashboard does not invent player trophies, league, attack rates, storage capacities, player-owned equipment or upgrade costs. The game codex is reference art/data, not player inventory.
 
-The dashboard is read-only with respect to the game. It does not control the Clash of Clans client and does not start, cancel or alter game upgrades.
+The dashboard is read-only with respect to the game. It does not connect to or control the Clash of Clans client, and it never starts or changes an in-game upgrade.
 
-## Asset sources
-
-See [ASSET_SOURCES.md](ASSET_SOURCES.md). This is an independent student fan project; it is not affiliated with Supercell.
+See [ASSET_SOURCES.md](ASSET_SOURCES.md) for asset credits, font handling and Supercell fan-content attribution.
