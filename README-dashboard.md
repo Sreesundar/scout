@@ -1,31 +1,39 @@
-# S.C.O.U.T. Dashboard Starter
+# S.C.O.U.T. Dashboard
 
-## Scope
-This branch contains the initial Streamlit dashboard and a local JSON demo state for the Dashboard & Village Intelligence workstream.
+## Run locally (Windows PowerShell)
 
-## Run locally
-```bash
-python -m venv .venv
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-# macOS/Linux
-source .venv/bin/activate
-
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-streamlit run app.py
+
+# Install the local Clash visual asset pack (heroes, spells, troops, equipment)
+python scripts/download_assets.py
+
+# Start the dashboard
+python -m streamlit run app.py
 ```
 
-## Files
-- `app.py` — Streamlit command dashboard, village view, and report placeholder.
-- `data/village_state.json` — demo state; edit values to represent player-entered village data.
-- `requirements.txt` — lightweight dependencies.
+Open http://localhost:8501.
+
+## Dashboard pages
+
+- **Kingdom Overview** — player header, resources, hero hall, AI coach, builder queue, laboratory, war radar and latest alerts.
+- **Village Intelligence** — resource balances, builders, laboratory, hero roster and Clan War schedule.
+- **Hero Hall** — character cards, current status, inspect view and equipment data when supplied by the player.
+- **Upgrade Workshop** — affordability preview only when `upgrade_candidates` with verified costs and currency exists in local JSON.
+- **War Planner** — compares recorded hero completion times with recorded war start times.
+- **Spell & Equipment Codex** — actual game icon artwork as a visual reference library, not a claim about player ownership.
+- **AI Dispatches** — displays local/agent recommendations and provenance.
+- **Battle Map** — image upload preview/integration slot for the Computer Vision team's interface.
 
 ## Data integrity
-Values in the bundled JSON are explicitly demo values. Do not treat them as verified Clash of Clans facts. The dashboard does not connect to or control the game client.
 
-## Next implementation steps
-1. Agree shared Pydantic contracts with the AI Orchestration Lead.
-2. Replace the demo JSON adapter with validated VillageState loading.
-3. Implement deterministic economy and war-scheduling rules.
-4. Add report provenance, confidence, warnings, and player approval.
+The bundled `data/village_state.json` is explicitly sample data. The application shows unknown statistics as unavailable instead of inventing trophies, leagues, attack rates, storage capacities, hero equipment levels, clan information or upgrade prices.
+
+The dashboard is read-only with respect to the game. It does not control the Clash of Clans client and does not start, cancel or alter game upgrades.
+
+## Asset sources
+
+See [ASSET_SOURCES.md](ASSET_SOURCES.md). This is an independent student fan project; it is not affiliated with Supercell.
