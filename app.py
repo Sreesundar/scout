@@ -1,27 +1,35 @@
-"""S.C.O.U.T. — playful fantasy village command center.
+"""S.C.O.U.T. — image-led Clash of Clans strategy command center.
 
-Uses local JSON only. No game-client automation or fabricated player statistics.
+Local JSON is the source of truth. The UI is advisory-only and never controls
+or automates the Clash of Clans game client.
 """
 from __future__ import annotations
 
+import base64
 import html
 import json
+import mimetypes
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import streamlit as st
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parent
 STATE_FILE = ROOT / "data" / "village_state.json"
+ASSET_DIR = ROOT / "assets"
 
 st.set_page_config(
     page_title="S.C.O.U.T. | Kingdom Command",
-    page_icon="🛡️",
+    page_icon="⚔️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
+
+# ---------------------------------------------------------------------------
+# Data, provenance, image and time helpers
+# ---------------------------------------------------------------------------
 
 def esc(value: Any) -> str:
     return html.escape(str(value if value is not None else "—"))
@@ -29,28 +37,48 @@ def esc(value: Any) -> str:
 
 def load_state() -> dict[str, Any]:
     try:
-        with STATE_FILE.open("r", encoding="utf-8") as file:
-            value = json.load(file)
+        with STATE_FILE.open("r", encoding="utf-8") as handle:
+            state = json.load(handle)
     except FileNotFoundError:
-        st.error(f"Missing village state: {STATE_FILE}")
+        st.error(f"Village state not found: {STATE_FILE}")
         st.stop()
     except (OSError, json.JSONDecodeError) as exc:
-        st.error(f"Could not read village state: {exc}")
+        st.error(f"Unable to read village state: {exc}")
         st.stop()
-    if not isinstance(value, dict):
-        st.error("Village state must contain a JSON object.")
+    if not isinstance(state, dict):
+        st.error("Village state must be a JSON object.")
         st.stop()
-    return value
+    return state
 
 
-def fmt(value: Any) -> str:
+@st.cache_data(show_spinner=False)
+def image_data_uri(relative_path: str) -> str | None:
+    path = ASSET_DIR / relative_path
+    if not path.is_file():
+        return None
+    mime = mimetypes.guess_type(path.name)[0] or "image/png"
+    encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{encoded}"
+
+
+def image_html(relative_path: str, alt: str, css_class: str = "asset-img", fallback: str = "IMAGE NOT INSTALLED") -> str:
+    uri = image_data_uri(relative_path)
+    if uri:
+        return f'<img class="{esc(css_class)}" src="{uri}" alt="{esc(alt)}" loading="lazy">'
+    return (
+        f'<div class="asset-fallback {esc(css_class)}">'
+        f'<span>{esc(alt[:1].upper())}</span><small>{esc(fallback)}</small></div>'
+    )
+
+
+def num(value: Any) -> str:
     try:
         return f"{int(value):,}"
     except (TypeError, ValueError):
         return "—"
 
 
-def parse_time(value: Any) -> datetime | None:
+def dt(value: Any) -> datetime | None:
     if not isinstance(value, str) or not value.strip():
         return None
     try:
@@ -60,178 +88,262 @@ def parse_time(value: Any) -> datetime | None:
         return None
 
 
-def pretty_time(value: Any) -> str:
-    parsed = parse_time(value)
-    return parsed.strftime("%a, %d %b · %I:%M %p") if parsed else "Not recorded"
+def date_label(value: Any) -> str:
+    parsed = dt(value)
+    return parsed.strftime("%a, %d %b · %I:%M %p") if parsed else "Time not supplied"
 
 
-def timer(value: Any) -> str:
-    parsed = parse_time(value)
+def remaining(value: Any) -> str:
+    parsed = dt(value)
     if not parsed:
         return "Timer unavailable"
-    secs = int((parsed - datetime.now().astimezone()).total_seconds())
-    if secs <= 0:
-        return "Time passed · verify state"
-    days, rem = divmod(secs, 86400)
-    hrs, rem = divmod(rem, 3600)
-    mins = rem // 60
+    total = int((parsed - datetime.now().astimezone()).total_seconds())
+    if total <= 0:
+        return "Recorded time has passed · verify village state"
+    days, rest = divmod(total, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes = rest // 60
     if days:
-        return f"{days}d {hrs}h {mins}m left"
-    if hrs:
-        return f"{hrs}h {mins}m left"
-    return f"{mins}m left"
+        return f"{days}d {hours}h {minutes}m remaining"
+    if hours:
+        return f"{hours}h {minutes}m remaining"
+    return f"{minutes}m remaining"
 
 
-def provenance(meta: dict[str, Any]) -> tuple[str, str]:
-    source = str(meta.get("source", "unspecified")).lower()
+def data_origin(meta: dict[str, Any]) -> tuple[str, str]:
+    source = str(meta.get("source", "unspecified")).strip().lower()
     if source == "sample":
-        return "DEMO KINGDOM", "Sample values · replace with your own village state"
-    if source in {"manual", "player", "player_entered", "manual_entry"}:
-        return "PLAYER ENTERED", "Manually entered · not independently verified"
+        return "DEMO DATA", "This is the bundled demonstration state, not a live game connection."
+    if source in {"player", "player_entered", "manual", "manual_entry"}:
+        return "PLAYER ENTERED", "These values were entered by the player and have not been independently verified."
     if source in {"verified", "game_verified"}:
-        return "VERIFIED INPUT", "Source is marked verified in local state"
-    return "SOURCE UNKNOWN", "The local JSON does not specify data provenance"
+        return "VERIFIED INPUT", "The local state identifies this source as verified."
+    return "SOURCE UNKNOWN", "The JSON file does not identify the source of these values."
 
 
-def svg_coin(kind: str) -> str:
-    shapes = {
-        "gold": '<svg viewBox="0 0 64 64"><defs><linearGradient id="coinG" x2="1" y2="1"><stop stop-color="#fff5bd"/><stop offset=".45" stop-color="#f6bf42"/><stop offset="1" stop-color="#9b5c15"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="url(#coinG)" stroke="#ffe5a0" stroke-width="3"/><circle cx="32" cy="32" r="19" fill="none" stroke="#a3671f" stroke-width="2"/><path d="M40 20c-4-5-17-3-17 4 0 9 19 5 19 14 0 8-12 12-21 5m11-30v40" fill="none" stroke="#8d5519" stroke-width="4" stroke-linecap="round"/></svg>',
-        "elixir": '<svg viewBox="0 0 64 64"><defs><linearGradient id="elixirG" x2="1" y2="1"><stop stop-color="#ffd9ff"/><stop offset=".5" stop-color="#be62e7"/><stop offset="1" stop-color="#57217b"/></linearGradient></defs><path d="M23 6h18v11l6 8v27c0 5-4 8-9 8H26c-5 0-9-3-9-8V25l6-8z" fill="url(#elixirG)" stroke="#f6d7ff" stroke-width="3"/><path d="M20 35h25v16c0 4-4 6-8 6h-9c-4 0-8-2-8-6z" fill="#f6d7ff" opacity=".32"/><path d="M25 6h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',
-        "dark": '<svg viewBox="0 0 64 64"><defs><linearGradient id="darkG" x2="1" y2="1"><stop stop-color="#e4edff"/><stop offset=".45" stop-color="#8494b5"/><stop offset="1" stop-color="#303a52"/></linearGradient></defs><path d="M32 5C23 19 13 30 13 42a19 19 0 0 0 38 0C51 30 41 19 32 5z" fill="url(#darkG)" stroke="#dbe6fa" stroke-width="2.5"/><path d="M22 43c3 8 13 11 20 5" fill="none" stroke="#f3f7ff" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>',
-    }
-    return shapes[kind]
+def pill(label: str, tone: str = "neutral") -> str:
+    return f'<span class="pill {esc(tone)}">{esc(label)}</span>'
 
 
-def king_art() -> str:
-    return """<svg viewBox="0 0 380 300" class="king-art" aria-label="Original fantasy king artwork">
-    <defs>
-      <linearGradient id="cape" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c33f30"/><stop offset="1" stop-color="#531b19"/></linearGradient>
-      <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe39a"/><stop offset=".4" stop-color="#b77b32"/><stop offset="1" stop-color="#58351f"/></linearGradient>
-      <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f2c28a"/><stop offset="1" stop-color="#a95e39"/></linearGradient>
-      <radialGradient id="moon"><stop stop-color="#ffe5a4" stop-opacity=".5"/><stop offset="1" stop-color="#f2b544" stop-opacity="0"/></radialGradient>
-    </defs>
-    <circle cx="245" cy="124" r="139" fill="url(#moon)"/>
-    <g opacity=".45" fill="#1a1210"><path d="M0 232h380v68H0z"/><path d="M12 232v-53h12v-30h14v30h10v53m235 0v-75h13v-35h15v35h13v75m28 0v-45h12v-24h16v24h9v45"/></g>
-    <g stroke="#e0af5e" stroke-width="2" opacity=".4" fill="none"><path d="M196 39l22-22 22 22-22 22z"/><circle cx="218" cy="39" r="48"/><path d="M218 0v11m0 56v11m-66-39h18m96 0h18"/></g>
-    <ellipse cx="220" cy="285" rx="110" ry="13" fill="#100b09" opacity=".65"/>
-    <path d="M102 284q2-104 61-134h111q62 37 64 134z" fill="url(#cape)" stroke="#d9a34d" stroke-width="4"/>
-    <path d="M142 284l13-95 65-36 61 36 15 95z" fill="url(#armor)" stroke="#f6d58e" stroke-width="4"/>
-    <path d="M184 166l-9 36 45 39 47-39-10-36z" fill="#4b3122" stroke="#f1ce83" stroke-width="3"/>
-    <path d="M190 197l30-18 31 18-31 28z" fill="#e7b54f" stroke="#fff0b0" stroke-width="3"/>
-    <path d="M177 95q-2-69 45-75 51 6 48 76l-10 67q-18 27-39 27-31 0-41-29z" fill="url(#skin)" stroke="#f7d3a7" stroke-width="3"/>
-    <path d="M166 101q-18-77 54-91 69 13 65 92-20-33-50-51-29 38-69 50z" fill="#5a2d1a" stroke="#a96835" stroke-width="4"/>
-    <path d="M179 96q-6-58 44-68 50 10 50 67l-16-22-32-20-29 28z" fill="#d89d35" stroke="#ffe1a0" stroke-width="4"/>
-    <path d="M177 56l-17-38 35 18 12-32 21 31 34-18-13 40" fill="#d5a03b" stroke="#ffe4a1" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M191 113h17m28 0h17" stroke="#2f1b12" stroke-width="6" stroke-linecap="round"/>
-    <path d="M207 151q15 10 29 0" fill="none" stroke="#772c20" stroke-width="5" stroke-linecap="round"/>
-    <path d="M190 132q-2 16 13 20m42-20q2 16-13 20" fill="none" stroke="#82442b" stroke-width="4"/>
-    <path d="M198 185v20m43-20v20" stroke="#fce4a6" stroke-width="4"/>
-    <g transform="translate(310 105) rotate(12)"><path d="M0 0l10-11 10 11-10 80z" fill="#d9e4ee" stroke="#fff" stroke-width="3"/><path d="M-3 10h26M10 80v23" stroke="#b98238" stroke-width="8" stroke-linecap="round"/><path d="M10-18v-18" stroke="#fff0bd" stroke-width="2"/></g>
-    <path d="M115 186l-25-21 18-15 30 28" fill="#b87c36" stroke="#ffdd91" stroke-width="4"/>
-    <circle cx="119" cy="168" r="15" fill="#e7bf67" stroke="#fff0b7" stroke-width="3"/>
-    </svg>"""
-
-
-def wizard_art() -> str:
-    return """<svg viewBox="0 0 180 190" class="wizard-art" aria-label="Original fantasy wizard advisor">
-    <defs><linearGradient id="wizardRobe" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b27af2"/><stop offset="1" stop-color="#3e235e"/></linearGradient><linearGradient id="wizardOrb" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#c991ff"/><stop offset="1" stop-color="#672ba1"/></linearGradient></defs>
-    <circle cx="91" cy="93" r="81" fill="#a66be5" opacity=".09"/><circle cx="91" cy="93" r="67" stroke="#c99cff" stroke-dasharray="3 7" fill="none" opacity=".55"/>
-    <path d="M29 183q7-62 38-80h51q34 21 37 80z" fill="url(#wizardRobe)" stroke="#dbbdff" stroke-width="3"/>
-    <path d="M58 82q-4-47 33-51 39 4 38 53l-8 43H67z" fill="#d79b71" stroke="#f5c79f" stroke-width="3"/>
-    <path d="M48 77q-8-65 44-69 53 7 47 72-16-37-49-47-17 30-42 44z" fill="#dfd9ec" stroke="#fff" stroke-width="3"/>
-    <path d="M58 103q25 31 66 0l-9 35q-23 19-47 0z" fill="#e8e0ee"/>
-    <path d="M72 91h12m19 0h12" stroke="#4b315a" stroke-width="4" stroke-linecap="round"/><path d="M84 111q8 6 16 0" fill="none" stroke="#864b72" stroke-width="3" stroke-linecap="round"/>
-    <path d="M91 10V0m-10 15h20" stroke="#ffe5ac" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="145" cy="121" r="18" fill="url(#wizardOrb)" stroke="#f0d8ff" stroke-width="3"/><path d="M145 96v-8m0 66v-8m-26-25h-8m76 0h-8" stroke="#dcb7ff" stroke-width="2"/>
-    <path d="M138 116q8-13 14 0t-14 15" fill="none" stroke="#fff" stroke-width="2.5"/>
-    </svg>"""
-
-
-def status_pill(text: str, tone: str = "neutral") -> str:
-    return f'<span class="pill {esc(tone)}">{esc(text)}</span>'
-
-
-def title_block(kicker: str, title: str, detail: str = "", color: str = "gold") -> None:
-    detail_html = f'<div class="section-note">{esc(detail)}</div>' if detail else ""
+def section(kicker: str, title: str, note: str = "", tone: str = "gold") -> None:
+    note_html = f'<div class="section-note">{esc(note)}</div>' if note else ""
     st.markdown(
-        f'<div class="section-heading"><span class="section-gem {esc(color)}"></span>'
-        f'<div><div class="section-kicker">{esc(kicker)}</div><div class="section-title">{esc(title)}</div>{detail_html}</div></div>',
+        f'<div class="section-heading"><span class="section-gem {esc(tone)}"></span>'
+        f'<div><div class="section-kicker">{esc(kicker)}</div>'
+        f'<div class="section-title">{esc(title)}</div>{note_html}</div></div>',
         unsafe_allow_html=True,
     )
 
 
-def resource_tile(kind: str, title: str, amount: Any, capacity: Any = None) -> None:
+def empty_panel(title: str, copy: str, symbol: str = "✦") -> None:
+    st.markdown(
+        f'<div class="empty-panel"><div class="empty-symbol">{esc(symbol)}</div>'
+        f'<div class="empty-title">{esc(title)}</div><div class="empty-copy">{esc(copy)}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def resource_svg(kind: str) -> str:
+    if kind == "gold":
+        return (
+            '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="goldCoin" x2="1" y2="1">'
+            '<stop stop-color="#fff6bf"/><stop offset=".5" stop-color="#f5bd3e"/><stop offset="1" stop-color="#9a5c16"/>'
+            '</linearGradient></defs><circle cx="32" cy="32" r="26" fill="url(#goldCoin)" stroke="#ffe8a7" stroke-width="3"/>'
+            '<circle cx="32" cy="32" r="19" fill="none" stroke="#aa6d1d" stroke-width="2"/>'
+            '<path d="M40 20c-4-5-17-3-17 4 0 9 19 5 19 14 0 8-12 12-21 5m11-30v40" fill="none" stroke="#8a5015" stroke-width="4" stroke-linecap="round"/></svg>'
+        )
+    if kind == "elixir":
+        return (
+            '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="purpleFlask" x2="1" y2="1">'
+            '<stop stop-color="#f5d3ff"/><stop offset=".5" stop-color="#b95be3"/><stop offset="1" stop-color="#52217b"/>'
+            '</linearGradient></defs><path d="M23 6h18v11l6 8v27c0 5-4 8-9 8H26c-5 0-9-3-9-8V25l6-8z" fill="url(#purpleFlask)" stroke="#f6d7ff" stroke-width="3"/>'
+            '<path d="M20 35h25v16c0 4-4 6-8 6h-9c-4 0-8-2-8-6z" fill="#fff" opacity=".27"/><path d="M25 6h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>'
+        )
+    return (
+        '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="darkDrop" x2="1" y2="1">'
+        '<stop stop-color="#e9efff"/><stop offset=".5" stop-color="#8595b9"/><stop offset="1" stop-color="#313d5a"/>'
+        '</linearGradient></defs><path d="M32 5C23 19 13 30 13 42a19 19 0 0 0 38 0C51 30 41 19 32 5z" fill="url(#darkDrop)" stroke="#dce7ff" stroke-width="2.5"/>'
+        '<path d="M22 43c3 8 13 11 20 5" fill="none" stroke="#f3f7ff" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'
+    )
+
+
+def resource_card(label: str, kind: str, value: Any, capacity: Any = None) -> None:
     if capacity is not None:
         try:
-            percent = max(0.0, min(100.0, float(amount) / float(capacity) * 100))
-            bar = f'<div class="storage-track"><div class="storage-fill {kind}" style="width:{percent:.1f}%"></div></div><div class="storage-meta"><span>{percent:.0f}% USED</span><span>CAPACITY {fmt(capacity)}</span></div>'
+            percent = max(0.0, min(100.0, float(value) / float(capacity) * 100))
+            meter = (
+                f'<div class="storage-track"><div class="storage-fill {kind}" style="width:{percent:.1f}%"></div></div>'
+                f'<div class="storage-meta"><span>{percent:.0f}% STORAGE USED</span><span>CAPACITY {num(capacity)}</span></div>'
+            )
         except (TypeError, ValueError, ZeroDivisionError):
-            bar = '<div class="storage-meta"><span>PLAYER BALANCE</span><span>CAPACITY NOT PROVIDED</span></div>'
+            meter = '<div class="storage-meta"><span>PLAYER BALANCE</span><span>CAPACITY NOT VALID</span></div>'
     else:
-        bar = '<div class="storage-meta"><span>PLAYER BALANCE</span><span>CAPACITY NOT PROVIDED</span></div>'
+        meter = '<div class="storage-meta"><span>PLAYER BALANCE</span><span>CAPACITY NOT SYNCED</span></div>'
     st.markdown(
-        f'<div class="resource-tile {kind}"><div class="resource-top">{svg_coin(kind)}<span>{esc(title)}</span>{status_pill("LOCAL", "neutral")}</div>'
-        f'<div class="resource-amount">{fmt(amount)}</div>{bar}</div>',
+        f'<div class="resource-card {kind}"><div class="resource-head">{resource_svg(kind)}'
+        f'<span>{esc(label)}</span>{pill("LOCAL", "neutral")}</div>'
+        f'<div class="resource-value">{num(value)}</div>{meter}</div>',
         unsafe_allow_html=True,
     )
 
 
-def empty_panel(title: str, detail: str, symbol: str = "✧") -> None:
-    st.markdown(
-        f'<div class="empty-panel"><div class="empty-symbol">{esc(symbol)}</div><div class="empty-title">{esc(title)}</div><div class="empty-detail">{esc(detail)}</div></div>',
-        unsafe_allow_html=True,
+def find_hero(name: str, heroes: list[dict[str, Any]]) -> dict[str, Any] | None:
+    return next((hero for hero in heroes if str(hero.get("name", "")).casefold() == name.casefold()), None)
+
+
+HERO_ASSETS = {
+    "Barbarian King": "heroes/barbarian_king.png",
+    "Archer Queen": "heroes/archer_queen.png",
+    "Grand Warden": "heroes/grand_warden.png",
+    "Royal Champion": "heroes/royal_champion.png",
+}
+HERO_ORDER = ["Barbarian King", "Archer Queen", "Grand Warden", "Royal Champion"]
+
+SPELL_ASSETS = [
+    ("Lightning Spell", "spells/lightning.png", "Lightning Spell"),
+    ("Rage Spell", "spells/rage.png", "Rage Spell"),
+    ("Freeze Spell", "spells/freeze.png", "Freeze Spell"),
+    ("Healing Spell", "spells/heal.png", "Healing Spell"),
+    ("Poison Spell", "spells/poison.png", "Poison Spell"),
+    ("Earthquake Spell", "spells/earthquake.png", "Earthquake Spell"),
+    ("Bat Spell", "spells/bat.png", "Bat Spell"),
+]
+EQUIPMENT_ASSETS = [
+    ("Rage Vial", "equipment/bk_rage_vial.png", "Barbarian King"),
+    ("Spiky Ball", "equipment/bk_spiky_ball.png", "Barbarian King"),
+    ("Earthquake Boots", "equipment/bk_earthquake_boots.png", "Barbarian King"),
+    ("Frozen Arrow", "equipment/aq_frozen_arrow.png", "Archer Queen"),
+    ("Magic Mirror", "equipment/aq_magic_mirror.png", "Archer Queen"),
+    ("Invisibility Vial", "equipment/aq_invisibility_vial.png", "Archer Queen"),
+    ("Eternal Tome", "equipment/gw_eternal_tome.png", "Grand Warden"),
+    ("Fireball", "equipment/gw_fireball.png", "Grand Warden"),
+    ("Electro Boots", "equipment/rc_electro_boots.png", "Royal Champion"),
+    ("Seeking Shield", "equipment/rc_seeking_shield.png", "Royal Champion"),
+]
+TROOP_ASSETS = [
+    ("Electro Dragon", "troops/electro_dragon.png"),
+    ("Hog Rider", "troops/hog_rider.png"),
+    ("P.E.K.K.A", "troops/pekka.png"),
+    ("Healer", "troops/healer.png"),
+    ("Dragon", "troops/dragon.png"),
+]
+
+
+def hero_equipment(hero: dict[str, Any]) -> list[Any]:
+    value = hero.get("equipment", [])
+    return value if isinstance(value, list) else []
+
+
+def equipment_card(name: str, path: str, hero_name: str, reference: bool = True) -> str:
+    img = image_html(path, name, "equipment-art", "RUN ASSET INSTALLER")
+    return (
+        f'<div class="codex-card"><div class="codex-image">{img}</div>'
+        f'<div class="codex-name">{esc(name)}</div><div class="codex-meta">{esc(hero_name)}</div>'
+        f'{pill("REFERENCE ART" if reference else "PLAYER DATA", "neutral")}</div>'
     )
 
 
 # ---------------------------------------------------------------------------
-# Theme CSS
+# Theme and visual language
 # ---------------------------------------------------------------------------
 
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@500;600;700&display=swap');
-    :root{--night:#17110f;--timber:#30211b;--gold:#f2b544;--red:#b83227;--purple:#874bdb;--green:#54c878;--cream:#f6f0e6;--muted:#b8aa9b;--edge:rgba(242,181,68,.22)}
+    @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap');
+    :root{--forest:#172b20;--forest2:#243e2b;--wood:#48301f;--wood2:#2e2018;--gold:#f7c84b;--gold2:#b97a20;--elixir:#bd6be7;--dark:#8797bd;--red:#e34c3d;--green:#65d47b;--ivory:#fff4de;--muted:#c7b696;--line:rgba(247,200,75,.25)}
     html,body,[class*="css"]{font-family:Inter,Arial,sans-serif}
-    .stApp{color:var(--cream);background:radial-gradient(ellipse at 82% 0%,rgba(135,75,219,.12),transparent 25%),radial-gradient(ellipse at 4% 10%,rgba(184,50,39,.12),transparent 23%),linear-gradient(145deg,#17110f,#1e1511 58%,#100c0a)}
+    .stApp{color:var(--ivory);background:radial-gradient(ellipse at 55% -5%,rgba(82,141,81,.3),transparent 35%),radial-gradient(ellipse at 5% 30%,rgba(121,77,41,.16),transparent 30%),linear-gradient(180deg,#1c3022 0%,#172319 42%,#171a17 100%)}
     [data-testid="stHeader"]{background:transparent}[data-testid="stToolbar"]{right:1rem}
-    .block-container{max-width:1580px;padding:1rem 2rem 2.5rem}
-    [data-testid="stSidebar"]{background:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 1px,transparent 1px,transparent 5px),linear-gradient(180deg,#261a15,#1b1310);border-right:1px solid rgba(242,181,68,.25)}
+    .block-container{max-width:1660px;padding:1rem 2rem 2.5rem}
+    [data-testid="stSidebar"]{background:linear-gradient(180deg,#243d2b,#19281d 60%,#201710);border-right:2px solid rgba(247,200,75,.24)}
     [data-testid="stSidebar"]>div:first-child{padding-top:1.1rem}
-    [data-testid="stSidebar"] .stRadio>label{font-size:.61rem;color:#c9b598;letter-spacing:.18em;font-weight:800;text-transform:uppercase}
-    [data-testid="stSidebar"] .stRadio [role="radiogroup"]{gap:.32rem}
-    [data-testid="stSidebar"] .stRadio [role="radiogroup"] label{border:1px solid rgba(242,181,68,.07);border-radius:9px;background:rgba(255,255,255,.025);padding:.55rem .68rem;margin:0;transition:all .18s ease}
-    [data-testid="stSidebar"] .stRadio [role="radiogroup"] label:hover{background:rgba(242,181,68,.08);border-color:rgba(242,181,68,.45)}
-    [data-testid="stSidebar"] .stRadio [role="radiogroup"] label:has(input:checked){background:linear-gradient(90deg,rgba(242,181,68,.2),rgba(242,181,68,.025));border-color:rgba(242,181,68,.5);box-shadow:inset 3px 0 #f2b544}
-    [data-testid="stSidebar"] .stRadio [role="radiogroup"] label p{color:#f0e0c9;font-size:.8rem;font-weight:650}
-    .brandlock{display:flex;align-items:center;gap:10px;padding:0 0 1rem}.brandcrest{width:46px;height:48px;display:grid;place-items:center;background:linear-gradient(145deg,#ffe7a5,#d69a37 60%,#70471e);clip-path:polygon(50% 0,95% 15%,88% 70%,50% 100%,12% 70%,5% 15%);color:#28190d;font-size:1.35rem;filter:drop-shadow(0 4px 8px #090605)}.brandname{font:800 1rem Cinzel,Georgia,serif;letter-spacing:.14em;color:#fff0d3}.brandsub{font-size:.54rem;letter-spacing:.13em;color:#b8a184;text-transform:uppercase}
-    .sideonline{border:1px solid rgba(84,200,120,.28);background:rgba(84,200,120,.07);border-radius:8px;padding:9px 10px;margin-top:.7rem}.sideonline b{display:block;font-size:.63rem;color:#8de5a4;letter-spacing:.13em}.sideonline span{font-size:.61rem;color:#b7a590}.sidebottom{border-top:1px solid rgba(242,181,68,.15);padding-top:12px;margin-top:13px;color:#8e7b68;font-size:.59rem;line-height:1.7}
-    .topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:1px solid rgba(242,181,68,.22);padding:2px 0 13px;margin-bottom:13px}.topkicker{font-size:.58rem;font-weight:800;letter-spacing:.25em;color:#f2b544}.topname{font:800 1.22rem Cinzel,Georgia,serif;letter-spacing:.1em;color:#fff0d5}.topdesc{font-size:.64rem;color:#a9957e;margin-top:3px}.topbadges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.topbadge{font-size:.55rem;letter-spacing:.08em;border:1px solid rgba(242,181,68,.22);background:rgba(48,33,27,.85);border-radius:6px;padding:6px 8px;color:#d8c7ad}.topbadge.good{color:#8de1a2;border-color:rgba(84,200,120,.35)}.topbadge.gold{color:#f6cc75;border-color:rgba(242,181,68,.42)}
-    .resource-tile{border:1px solid rgba(242,181,68,.28);border-radius:12px;background:linear-gradient(145deg,#49301f,#261a15);padding:12px 14px 10px;min-height:106px;box-shadow:0 7px 20px rgba(0,0,0,.18);position:relative;overflow:hidden}.resource-tile:after{content:"";position:absolute;width:84px;height:84px;right:-28px;top:-31px;border:1px solid rgba(255,255,255,.06);border-radius:22px;transform:rotate(38deg)}.resource-top{display:flex;align-items:center;gap:7px;color:#c8b79e;font-size:.62rem;letter-spacing:.13em;font-weight:800}.resource-top svg{width:25px;height:25px;filter:drop-shadow(0 2px 3px #130d09)}.resource-top .pill{margin-left:auto}.resource-amount{font:700 1.8rem Rajdhani,sans-serif;color:#ffdfa0;line-height:1.15;margin-top:3px}.resource-tile.elixir{border-color:rgba(175,106,219,.32)}.resource-tile.elixir .resource-amount{color:#e0b4ff}.resource-tile.dark{border-color:rgba(124,145,178,.3)}.resource-tile.dark .resource-amount{color:#bdcbe3}.storage-track{height:5px;background:#1a120f;border-radius:9px;margin-top:8px;overflow:hidden}.storage-fill{height:100%;background:linear-gradient(90deg,#a7681d,#ffe18c);border-radius:9px}.storage-fill.elixir{background:linear-gradient(90deg,#6730a0,#e5baff)}.storage-fill.dark{background:linear-gradient(90deg,#44516b,#c3d3eb)}.storage-meta{display:flex;justify-content:space-between;color:#927e69;font-size:.48rem;letter-spacing:.09em;margin-top:5px}
-    .section-heading{display:flex;align-items:center;gap:9px;margin:1.14rem 0 .64rem}.section-gem{width:8px;height:8px;transform:rotate(45deg);background:#f2b544;box-shadow:0 0 12px rgba(242,181,68,.6);flex:none}.section-gem.purple{background:#af7bed;box-shadow:0 0 12px rgba(135,75,219,.7)}.section-gem.red{background:#df5747;box-shadow:0 0 12px rgba(184,50,39,.7)}.section-kicker{font-size:.53rem;color:#bf9657;letter-spacing:.18em;font-weight:800}.section-title{font:700 .84rem Cinzel,Georgia,serif;color:#f1e1ca;letter-spacing:.07em}.section-note{font-size:.59rem;color:#988572;margin-top:2px}
-    .welcome{position:relative;overflow:hidden;border:1px solid rgba(242,181,68,.44);border-radius:15px;min-height:237px;background:radial-gradient(ellipse at 80% 55%,rgba(197,137,54,.24),transparent 31%),linear-gradient(105deg,#513523 0%,#322119 50%,#1e1512 100%);box-shadow:inset 0 1px rgba(255,255,255,.07),0 14px 32px rgba(0,0,0,.25)}
-    .welcome:before{content:"";position:absolute;inset:0;opacity:.22;background:repeating-linear-gradient(135deg,transparent 0 16px,rgba(255,225,164,.13) 17px,transparent 18px 34px);mask-image:linear-gradient(90deg,black,transparent 92%)}
-    .welcome:after{content:"";position:absolute;right:20%;top:-80px;width:230px;height:230px;border:1px solid rgba(242,181,68,.18);border-radius:50%;box-shadow:0 0 0 18px rgba(242,181,68,.025),0 0 0 42px rgba(242,181,68,.018)}
-    .welcome-copy{position:relative;z-index:2;padding:22px 25px;width:68%}.welcome-kicker{font-size:.57rem;letter-spacing:.23em;font-weight:800;color:#f2c46d}.welcome-title{font:800 clamp(1.35rem,2.2vw,2.15rem) Cinzel,Georgia,serif;line-height:1.14;color:#fff0d8;margin:.42rem 0}.welcome-description{font-size:.67rem;color:#c9b69c;line-height:1.62;max-width:520px}.welcome-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.welcome-art{position:absolute;right:-2px;bottom:-6px;width:40%;max-width:360px;z-index:1;filter:drop-shadow(0 8px 13px rgba(0,0,0,.55));animation:heroFloat 5s ease-in-out infinite}.king-art{width:100%;height:auto;max-height:265px}.welcome-flag{position:absolute;top:13px;right:14px;color:rgba(255,226,161,.25);font:700 .52rem Cinzel,serif;letter-spacing:.18em;z-index:3}
-    @keyframes heroFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-    .gamepanel{height:100%;border:1px solid rgba(242,181,68,.19);border-radius:12px;background:linear-gradient(145deg,rgba(62,42,31,.96),rgba(33,23,19,.98));padding:13px 14px;box-shadow:0 8px 21px rgba(0,0,0,.16)}.gamepanel.purple{border-color:rgba(163,103,224,.49);background:radial-gradient(circle at 95% 0%,rgba(135,75,219,.19),transparent 46%),linear-gradient(145deg,#3c2847,#24191f)}.gamepanel.red{border-color:rgba(184,50,39,.4)}.panel-tag{font-size:.53rem;color:#c8a061;letter-spacing:.16em;font-weight:800}.panel-title{font:700 .84rem Cinzel,Georgia,serif;color:#f3e1c6;margin:.35rem 0}.panel-copy{font-size:.62rem;color:#b7a58e;line-height:1.58}.aiwrap{display:flex;align-items:center;gap:8px}.wizard{width:116px;min-width:96px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35));animation:heroFloat 6s ease-in-out infinite}.wizard-art{width:100%;height:auto;max-height:169px}.aikicker{font-size:.52rem;color:#d4b0ff;font-weight:800;letter-spacing:.15em}.aiquote{font:700 .83rem Cinzel,Georgia,serif;color:#f8eaff;margin:.36rem 0}.aibody{font-size:.61rem;color:#c4afd2;line-height:1.5}
-    .pill{display:inline-block;border-radius:30px;padding:4px 7px;font-size:.49rem;font-weight:800;letter-spacing:.09em;white-space:nowrap}.pill.high{color:#ffb5ab;border:1px solid rgba(184,50,39,.45);background:rgba(184,50,39,.16)}.pill.medium{color:#f4d184;border:1px solid rgba(242,181,68,.32);background:rgba(242,181,68,.12)}.pill.good{color:#8fe1a4;border:1px solid rgba(84,200,120,.33);background:rgba(84,200,120,.1)}.pill.neutral{color:#c8b9a6;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.05)}
-    .ministat{background:rgba(10,8,7,.24);border:1px solid rgba(242,181,68,.15);border-radius:8px;padding:9px}.ministat-value{font:700 1.43rem Rajdhani,sans-serif;color:#f3cc7b}.ministat-label{font-size:.49rem;color:#a8957e;letter-spacing:.1em;margin-top:2px}.ministat-note{font-size:.53rem;color:#887664;margin-top:2px}
-    .quad{border:1px solid rgba(242,181,68,.18);border-radius:11px;background:linear-gradient(145deg,#3a2920,#241a16);padding:12px;min-height:126px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}.quad:hover{transform:translateY(-4px);border-color:rgba(242,181,68,.55);box-shadow:0 10px 24px rgba(0,0,0,.23)}.quad.red{border-color:rgba(184,50,39,.34)}.quad.purple{border-color:rgba(135,75,219,.36)}.quad-icon{font-size:1.15rem}.quad-kicker{font-size:.5rem;color:#bd9a65;letter-spacing:.14em;font-weight:800;margin-top:7px}.quad-value{font:700 1.48rem Rajdhani,sans-serif;color:#f4d18b;margin-top:3px}.quad-title{font-size:.62rem;color:#e9d9c2;font-weight:700}.quad-note{font-size:.55rem;color:#a08b75;line-height:1.4;margin-top:4px}
-    .feeditem{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid rgba(242,181,68,.12)}.feeditem:last-child{border-bottom:0}.feedicon{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:rgba(242,181,68,.12);color:#f2c56d;border:1px solid rgba(242,181,68,.2);flex:none}.feedname{font-size:.63rem;color:#f0e0c8;font-weight:700}.feedcopy{font-size:.56rem;color:#a8947f;line-height:1.5;margin-top:3px}.builderline{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid rgba(242,181,68,.11)}.builderline:last-child{border-bottom:0}.buildermark{width:29px;height:29px;border-radius:8px;display:grid;place-items:center;background:rgba(242,181,68,.13);color:#f1c66f;border:1px solid rgba(242,181,68,.22);flex:none}.builderdetail{flex:1;min-width:0}.buildername{font-size:.62rem;color:#f0e1cd;font-weight:700}.builderfinish{font-size:.53rem;color:#9e8b76;margin-top:3px}.buildertimer{font:700 .72rem Rajdhani,sans-serif;color:#efc66f;text-align:right;max-width:105px}.hero-mini{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid rgba(242,181,68,.11)}.hero-mini:last-child{border-bottom:0}.hero-badge{width:33px;height:33px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#b47734,#402619);border:1px solid #e9bd68;color:#fff0c4;font:700 .76rem Cinzel,serif;flex:none}.heroname{font-size:.61rem;color:#f0dfc8;font-weight:700}.herostate{font-size:.53rem;color:#a8917b;margin-top:3px}
-    .empty-panel{padding:17px 12px;text-align:center;background:rgba(48,33,27,.38);border:1px dashed rgba(242,181,68,.25);border-radius:10px}.empty-symbol{font-size:1.25rem;color:#d5a951}.empty-title{font:700 .69rem Cinzel,Georgia,serif;color:#ead8bd;margin:.3rem 0}.empty-detail{font-size:.57rem;color:#9f8c78;line-height:1.5}
-    .warning{border-left:3px solid #e1ab48;background:rgba(242,181,68,.075);border-radius:0 8px 8px 0;padding:9px 11px;color:#c4b092;font-size:.59rem;line-height:1.5;margin:.5rem 0 .8rem}.conflict{border:1px solid rgba(242,181,68,.18);border-radius:9px;background:rgba(48,33,27,.7);padding:10px 11px;margin-bottom:7px}.conflict.alert{border-color:rgba(184,50,39,.5);background:rgba(77,30,24,.4)}.conflictname{font-size:.63rem;font-weight:700;color:#f2e2cb}.conflictcopy{font-size:.56rem;color:#aa9782;margin-top:4px;line-height:1.5}
-    .footer{border-top:1px solid rgba(242,181,68,.14);padding-top:10px;margin-top:1.5rem;color:#82705e;font-size:.5rem;letter-spacing:.07em}
-    @media(max-width:850px){.block-container{padding-left:1rem;padding-right:1rem}.welcome-art{opacity:.36;width:48%}.welcome-copy{width:92%}.topbar{align-items:flex-start;flex-direction:column}.topbadges{justify-content:flex-start}}
-    @media(max-width:560px){.welcome-art{display:none}.welcome-copy{width:100%;padding:19px}.resource-tile{min-height:100px}.resource-amount{font-size:1.55rem}}
+    [data-testid="stSidebar"] .stRadio>label{font-size:.6rem;color:#d8c69e;letter-spacing:.18em;font-weight:800;text-transform:uppercase}
+    [data-testid="stSidebar"] .stRadio [role="radiogroup"]{gap:.3rem}
+    [data-testid="stSidebar"] .stRadio [role="radiogroup"] label{border:1px solid rgba(247,200,75,.08);border-radius:10px;background:rgba(4,12,6,.2);padding:.55rem .66rem;margin:0;transition:all .18s ease}
+    [data-testid="stSidebar"] .stRadio [role="radiogroup"] label:hover{background:rgba(247,200,75,.1);border-color:rgba(247,200,75,.45)}
+    [data-testid="stSidebar"] .stRadio [role="radiogroup"] label:has(input:checked){background:linear-gradient(90deg,rgba(247,200,75,.23),rgba(247,200,75,.04));border-color:rgba(247,200,75,.56);box-shadow:inset 4px 0 #f7c84b}
+    [data-testid="stSidebar"] .stRadio [role="radiogroup"] label p{color:#fff0ce;font-size:.78rem;font-weight:700}
+    .brand{display:flex;align-items:center;gap:10px;padding:0 0 1rem}.brandcrest{width:48px;height:51px;display:grid;place-items:center;clip-path:polygon(50% 0,95% 15%,88% 70%,50% 100%,12% 70%,5% 15%);background:linear-gradient(145deg,#fff1a8,#d99b26 65%,#754514);color:#38210c;font-size:1.5rem;filter:drop-shadow(0 4px 7px #09110b)}.brandname{font:800 1.06rem Cinzel,Georgia,serif;letter-spacing:.12em;color:#fff2d4}.brandsub{font-size:.53rem;letter-spacing:.12em;color:#d3bd8d;text-transform:uppercase;margin-top:3px}
+    .sidebar-status{padding:10px;border:1px solid rgba(101,212,123,.3);background:rgba(101,212,123,.08);border-radius:9px;margin-top:.7rem}.sidebar-status b{display:block;color:#8ee6a0;font-size:.61rem;letter-spacing:.12em}.sidebar-status span{font-size:.59rem;color:#c5b898}.sidebar-foot{border-top:1px solid rgba(247,200,75,.15);margin-top:13px;padding-top:12px;color:#a99778;font-size:.57rem;line-height:1.7}
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:1px solid rgba(247,200,75,.2);padding:2px 0 12px;margin-bottom:12px}.top-kicker{font-size:.56rem;font-weight:800;letter-spacing:.23em;color:#ffd46e}.top-title{font:800 1.18rem Cinzel,Georgia,serif;letter-spacing:.09em;color:#fff2d9}.top-sub{font-size:.61rem;color:#bfad8b;margin-top:3px}.top-badges{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}.top-badge{border:1px solid rgba(247,200,75,.23);background:rgba(53,38,23,.72);border-radius:7px;padding:6px 8px;color:#e9d7b4;font-size:.52rem;letter-spacing:.07em}.top-badge.green{border-color:rgba(101,212,123,.38);color:#a5e9ae}.top-badge.gold{border-color:rgba(247,200,75,.5);color:#ffdb7d}
+    .section-heading{display:flex;align-items:center;gap:9px;margin:1.12rem 0 .62rem}.section-gem{width:9px;height:9px;transform:rotate(45deg);background:#f7c84b;box-shadow:0 0 12px rgba(247,200,75,.55);flex:none}.section-gem.purple{background:#cb85f5;box-shadow:0 0 13px rgba(189,107,231,.6)}.section-gem.red{background:#f06455;box-shadow:0 0 13px rgba(227,76,61,.6)}.section-kicker{font-size:.53rem;color:#e2b956;letter-spacing:.18em;font-weight:800}.section-title{font:800 .88rem Baloo 2,Inter,sans-serif;color:#fff1d6;letter-spacing:.04em}.section-note{font-size:.57rem;color:#c4b18e;margin-top:1px}
+    .resource-card{border:1px solid rgba(247,200,75,.34);border-radius:13px;padding:11px 14px 10px;min-height:107px;background:linear-gradient(145deg,rgba(95,63,34,.97),rgba(43,31,22,.99));box-shadow:0 7px 18px rgba(0,0,0,.2);position:relative;overflow:hidden;transition:transform .18s,border-color .18s}.resource-card:hover{transform:translateY(-3px);border-color:rgba(255,225,134,.75)}.resource-card.elixir{border-color:rgba(189,107,231,.42);background:linear-gradient(145deg,#533761,#2a2030)}.resource-card.dark{border-color:rgba(135,151,189,.4);background:linear-gradient(145deg,#35415d,#202735)}
+    .resource-head{display:flex;align-items:center;gap:7px;color:#e5d2aa;font-size:.6rem;font-weight:800;letter-spacing:.12em}.resource-head svg{width:25px;height:25px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}.resource-head .pill{margin-left:auto}.resource-value{font:800 1.85rem Rajdhani,sans-serif;color:#ffdf89;line-height:1.1;margin-top:4px;text-shadow:0 2px 5px rgba(0,0,0,.25)}.resource-card.elixir .resource-value{color:#e2b2ff}.resource-card.dark .resource-value{color:#c4d3f1}.storage-track{height:5px;background:rgba(0,0,0,.3);border-radius:7px;overflow:hidden;margin-top:7px}.storage-fill{height:100%;border-radius:7px;background:linear-gradient(90deg,#b87924,#ffe28c)}.storage-fill.elixir{background:linear-gradient(90deg,#7839a1,#e6bdff)}.storage-fill.dark{background:linear-gradient(90deg,#4a5b82,#c9d7f3)}.storage-meta{display:flex;justify-content:space-between;color:#b7a17a;font-size:.47rem;letter-spacing:.08em;margin-top:5px}
+    .kingdom-banner{position:relative;overflow:hidden;border:2px solid rgba(247,200,75,.53);border-radius:16px;min-height:246px;background:radial-gradient(ellipse at 75% 45%,rgba(155,191,90,.28),transparent 31%),linear-gradient(100deg,#52733b 0%,#38542f 37%,#253c2b 68%,#1d3023 100%);box-shadow:inset 0 1px rgba(255,255,255,.1),0 16px 32px rgba(0,0,0,.26)}
+    .kingdom-banner:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 17px,rgba(255,236,180,.065) 18px,transparent 19px 35px);opacity:.65}
+    .kingdom-copy{position:relative;z-index:3;padding:23px 26px;width:61%}.kingdom-kicker{color:#ffe08a;font-size:.56rem;font-weight:800;letter-spacing:.21em}.kingdom-title{font:800 clamp(1.4rem,2.2vw,2.3rem) Cinzel,Georgia,serif;line-height:1.08;color:#fff3d5;margin:.45rem 0;text-shadow:0 3px 12px rgba(0,0,0,.35)}.kingdom-desc{color:#e5d5b4;font-size:.65rem;line-height:1.62;max-width:480px}.kingdom-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:13px}.kingdom-art{position:absolute;right:0;bottom:-4px;width:44%;height:100%;display:flex;align-items:flex-end;justify-content:flex-end;z-index:2;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}.kingdom-art img{height:100%;max-height:247px;width:auto;max-width:100%;object-fit:contain;object-position:bottom right}.banner-village{position:absolute;inset:0;opacity:.82;z-index:1;pointer-events:none}.banner-village svg{width:100%;height:100%;object-fit:cover}.cloud{animation:cloudDrift 32s linear infinite}.cloud.c2{animation-duration:44s;animation-direction:reverse}@keyframes cloudDrift{0%{transform:translateX(-25px)}50%{transform:translateX(25px)}100%{transform:translateX(-25px)}}@keyframes floatHero{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}.kingdom-art img{animation:floatHero 5s ease-in-out infinite}
+    .game-panel{height:100%;border:1px solid rgba(247,200,75,.2);border-radius:13px;padding:13px 14px;background:linear-gradient(145deg,rgba(63,86,48,.92),rgba(36,48,31,.98));box-shadow:0 8px 20px rgba(0,0,0,.16)}.game-panel.ai{border-color:rgba(189,107,231,.5);background:radial-gradient(circle at 100% 0%,rgba(189,107,231,.18),transparent 45%),linear-gradient(145deg,#46314f,#272032)}.game-panel.battle{border-color:rgba(227,76,61,.42);background:linear-gradient(145deg,#54312b,#2e211d)}.panel-tag{font-size:.51rem;color:#d4ad63;letter-spacing:.16em;font-weight:800}.panel-title{font:800 .85rem Baloo 2,Inter,sans-serif;color:#fff0d1;margin:.27rem 0}.panel-copy{color:#cbbd9e;font-size:.61rem;line-height:1.55}.ai-layout{display:flex;align-items:center;gap:10px}.ai-portrait{width:112px;min-width:94px;display:flex;align-items:center}.ai-portrait img{width:100%;height:150px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4));animation:floatHero 6s ease-in-out infinite}.ai-portrait .asset-fallback{height:120px;width:100%}.ai-kicker{font-size:.51rem;font-weight:800;color:#e0b9ff;letter-spacing:.15em}.ai-title{font:800 .91rem Baloo 2,Inter,sans-serif;color:#fff0ff;margin:.3rem 0}.ai-body{font-size:.59rem;line-height:1.55;color:#d2bedb}
+    .pill{display:inline-block;border-radius:30px;padding:4px 7px;font-size:.48rem;font-weight:800;letter-spacing:.09em;white-space:nowrap}.pill.high{color:#ffb9ae;border:1px solid rgba(227,76,61,.45);background:rgba(227,76,61,.15)}.pill.medium{color:#ffe08a;border:1px solid rgba(247,200,75,.4);background:rgba(247,200,75,.13)}.pill.good{color:#a4f1af;border:1px solid rgba(101,212,123,.4);background:rgba(101,212,123,.1)}.pill.neutral{color:#d8c9ab;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06)}
+    .quad{min-height:126px;border:1px solid rgba(247,200,75,.2);border-radius:12px;padding:12px;background:linear-gradient(145deg,#3b5734,#263a28);transition:transform .18s,border-color .18s,box-shadow .18s;position:relative;overflow:hidden}.quad:hover{transform:translateY(-4px);border-color:rgba(255,224,134,.7);box-shadow:0 12px 22px rgba(0,0,0,.25)}.quad.purple{background:linear-gradient(145deg,#50385d,#2c2135);border-color:rgba(189,107,231,.38)}.quad.red{background:linear-gradient(145deg,#57352d,#30221e);border-color:rgba(227,76,61,.38)}.quad-icon{font-size:1.28rem}.quad-kicker{font-size:.49rem;font-weight:800;color:#e3c37d;letter-spacing:.14em;margin-top:5px}.quad-value{font:800 1.42rem Rajdhani,sans-serif;color:#ffdf8c;margin-top:2px}.quad-title{font-size:.6rem;font-weight:800;color:#fff0d2}.quad-note{font-size:.53rem;color:#c0b08f;line-height:1.4;margin-top:4px}
+    .hero-card{position:relative;overflow:hidden;min-height:220px;border:1px solid rgba(247,200,75,.28);border-radius:13px;padding:12px;background:radial-gradient(circle at 50% 28%,rgba(245,199,78,.18),transparent 46%),linear-gradient(155deg,#4c5932,#293b27 72%);box-shadow:0 8px 20px rgba(0,0,0,.18);transition:transform .2s,border-color .2s,box-shadow .2s}.hero-card:hover{transform:translateY(-5px) scale(1.015);border-color:#f7d36e;box-shadow:0 14px 27px rgba(0,0,0,.28)}.hero-card.upgrading{background:radial-gradient(circle at 50% 28%,rgba(189,107,231,.21),transparent 46%),linear-gradient(155deg,#4c385b,#2b2334 72%)}.hero-image{height:134px;display:flex;align-items:center;justify-content:center}.hero-image img{height:100%;width:100%;object-fit:contain;filter:drop-shadow(0 5px 9px rgba(0,0,0,.36));transition:transform .2s}.hero-card:hover .hero-image img{transform:scale(1.08)}.hero-image .asset-fallback{width:100%;height:100%}.hero-name{font:800 .72rem Baloo 2,Inter,sans-serif;color:#fff0d5;margin-top:5px}.hero-level{font:800 1.17rem Rajdhani,sans-serif;color:#ffdf8b}.hero-meta{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-top:3px}.hero-timer{font-size:.52rem;color:#c9b996;margin-top:4px}
+    .builder-card{display:flex;align-items:center;gap:9px;padding:10px 11px;border:1px solid rgba(247,200,75,.17);background:rgba(22,34,22,.45);border-radius:10px;margin-bottom:7px}.builder-icon{width:35px;height:35px;border-radius:9px;background:linear-gradient(145deg,#987038,#49301d);border:1px solid rgba(247,200,75,.4);display:grid;place-items:center;color:#fff0bd;font-size:1rem;flex:none}.builder-info{flex:1;min-width:0}.builder-name{font-size:.62rem;font-weight:800;color:#fff0d2}.builder-date{font-size:.52rem;color:#c0ae8e;margin-top:2px}.builder-count{font:800 .67rem Rajdhani,sans-serif;color:#ffe08c;text-align:right;max-width:120px}
+    .feed-row{display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:1px solid rgba(247,200,75,.12)}.feed-row:last-child{border-bottom:0}.feed-icon{width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:rgba(247,200,75,.12);border:1px solid rgba(247,200,75,.22);color:#ffe08a;flex:none}.feed-name{font-size:.62rem;color:#fff0d2;font-weight:800}.feed-copy{font-size:.54rem;color:#c1b08e;line-height:1.48;margin-top:3px}
+    .mini-stat{padding:9px 10px;background:rgba(0,0,0,.18);border:1px solid rgba(247,200,75,.14);border-radius:9px}.mini-value{font:800 1.48rem Rajdhani,sans-serif;color:#ffdf8d}.mini-label{font-size:.49rem;letter-spacing:.1em;color:#c4b28f;margin-top:2px}
+    .codex-card{padding:9px;border:1px solid rgba(247,200,75,.17);border-radius:11px;background:linear-gradient(145deg,#3d5031,#263727);text-align:center;min-height:144px;transition:transform .18s,border-color .18s}.codex-card:hover{transform:translateY(-4px);border-color:rgba(255,224,134,.72)}.codex-image{height:78px;display:flex;align-items:center;justify-content:center}.equipment-art{max-width:100%;max-height:78px;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))}.codex-name{font-size:.59rem;font-weight:800;color:#fff0d4;margin-top:5px}.codex-meta{font-size:.5rem;color:#c5b38f;margin:2px 0 6px}.codex-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.asset-img{max-width:100%;object-fit:contain}.asset-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px dashed rgba(247,200,75,.22);border-radius:9px;background:rgba(0,0,0,.13);color:#ffe08a;font:800 1.4rem Cinzel,Georgia,serif}.asset-fallback small{font:500 .47rem Inter,sans-serif;color:#bea982;letter-spacing:.08em;text-align:center}
+    .empty-panel{padding:18px 13px;text-align:center;border:1px dashed rgba(247,200,75,.24);border-radius:11px;background:rgba(0,0,0,.13)}.empty-symbol{font-size:1.4rem;color:#ffda72}.empty-title{font:800 .69rem Baloo 2,Inter,sans-serif;color:#fff0d0;margin:.25rem 0}.empty-copy{font-size:.55rem;color:#c1b18f;line-height:1.5}
+    .notice{border-left:3px solid #e2b344;background:rgba(247,200,75,.08);border-radius:0 8px 8px 0;padding:9px 11px;color:#e1d0ad;font-size:.58rem;line-height:1.5;margin:.4rem 0 .8rem}.conflict{border:1px solid rgba(247,200,75,.18);border-radius:10px;padding:10px 11px;background:rgba(0,0,0,.16);margin-bottom:7px}.conflict.alert{border-color:rgba(227,76,61,.52);background:rgba(92,37,28,.35)}.conflict-title{font-size:.62rem;font-weight:800;color:#fff0d2}.conflict-copy{font-size:.54rem;color:#c7b592;line-height:1.5;margin-top:4px}
+    .footer{border-top:1px solid rgba(247,200,75,.15);margin-top:1.4rem;padding-top:9px;color:#a08e6d;font-size:.49rem;letter-spacing:.06em}
+    .stTextInput input,.stNumberInput input,.stSelectbox div[data-baseweb="select"]>div{background:#283a28;color:#fff2d9;border-color:rgba(247,200,75,.25)}
+    .stButton>button{background:linear-gradient(180deg,#f3cc62,#bf842a);color:#30200d;border:1px solid #ffe39b;border-radius:9px;font-weight:800}.stButton>button:hover{color:#251707;border-color:#fff0bf;filter:brightness(1.07)}
+    [data-testid="stFileUploader"]{border:1px dashed rgba(247,200,75,.3);border-radius:11px;background:rgba(0,0,0,.12)}
+    @media(max-width:980px){.block-container{padding-left:1rem;padding-right:1rem}.kingdom-copy{width:78%}.kingdom-art{width:38%;opacity:.8}.codex-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:620px){.kingdom-art{opacity:.24;width:55%}.kingdom-copy{width:100%;padding:18px}.topbar{align-items:flex-start;flex-direction:column}.top-badges{justify-content:flex-start}.codex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     </style>
     """,
     unsafe_allow_html=True,
 )
 
 
+# Original village panorama illustration. Authentic hero/spell/equipment PNGs
+# are loaded from the locally-installed Supercell Fan Kit-derived asset pack.
+VILLAGE_SCENE = """
+<svg viewBox="0 0 1200 290" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#92bd74"/><stop offset="1" stop-color="#d6ca80"/></linearGradient>
+ <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#79a653"/><stop offset="1" stop-color="#335f36"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#d77c37"/><stop offset="1" stop-color="#853b26"/></linearGradient>
+</defs>
+<rect width="1200" height="290" fill="url(#sky)"/>
+<circle cx="970" cy="47" r="35" fill="#ffe89b" opacity=".6"/>
+<g class="cloud" fill="#fff2c7" opacity=".48"><ellipse cx="180" cy="54" rx="74" ry="17"/><ellipse cx="218" cy="45" rx="38" ry="23"/><ellipse cx="805" cy="67" rx="70" ry="15"/></g>
+<g class="cloud c2" fill="#fff4d2" opacity=".32"><ellipse cx="485" cy="36" rx="82" ry="15"/><ellipse cx="526" cy="31" rx="42" ry="21"/></g>
+<path d="M0 178Q170 95 350 178T720 160T1200 166V290H0Z" fill="#719851"/>
+<path d="M0 218Q190 135 390 214T800 205T1200 194V290H0Z" fill="url(#hill)"/>
+<g fill="#2e6136"><path d="M25 198l35-71 35 71z"/><path d="M75 214l29-59 29 59z"/><path d="M1050 195l43-82 43 82z"/><path d="M1110 215l32-66 32 66z"/></g>
+<g opacity=".55" stroke="#e6c978" stroke-width="5" fill="none"><path d="M0 247q230-30 435 0t440 0 325-4"/></g>
+<g transform="translate(470 93)">
+ <rect x="0" y="64" width="250" height="126" rx="8" fill="#9b7448" stroke="#f5d487" stroke-width="5"/>
+ <path d="M-15 69L125 0 265 69Z" fill="url(#roof)" stroke="#ffda8c" stroke-width="5"/>
+ <rect x="88" y="112" width="73" height="78" rx="8" fill="#4b3022" stroke="#e8bd6c" stroke-width="5"/>
+ <path d="M105 112v-25h40v25" fill="#e7bd67"/>
+ <rect x="24" y="91" width="42" height="47" rx="7" fill="#4b3224" stroke="#f4d28a" stroke-width="4"/>
+ <rect x="187" y="91" width="42" height="47" rx="7" fill="#4b3224" stroke="#f4d28a" stroke-width="4"/>
+ <path d="M125 1v-42" stroke="#6b4325" stroke-width="5"/><path d="M128-39l59 18-59 20z" fill="#d74735" stroke="#f5d58b" stroke-width="3"/>
+ <rect x="110" y="-10" width="30" height="33" rx="7" fill="#c28e42" stroke="#ffe1a0" stroke-width="3"/>
+</g>
+<g transform="translate(250 154)">
+ <rect x="0" y="36" width="105" height="72" fill="#b48b5a" stroke="#f2cd84" stroke-width="4"/>
+ <path d="M-8 38L52-2 113 38Z" fill="#a74a2b" stroke="#ffce79" stroke-width="4"/>
+ <rect x="39" y="70" width="29" height="38" fill="#523522"/>
+ <path d="M52-3v-27" stroke="#6b4325" stroke-width="4"/><path d="M55-28l34 10-34 11z" fill="#b62f2a"/>
+</g>
+<g transform="translate(790 150)">
+ <rect x="0" y="42" width="116" height="68" fill="#9f784a" stroke="#f2cc7c" stroke-width="4"/>
+ <path d="M-10 43L58 0 126 43Z" fill="#7a4c32" stroke="#f2cc7c" stroke-width="4"/>
+ <rect x="42" y="70" width="31" height="40" fill="#3d281d"/>
+</g>
+<g fill="#9f763a" stroke="#f5d38a" stroke-width="3">
+ <circle cx="410" cy="209" r="20"/><circle cx="730" cy="216" r="17"/><circle cx="935" cy="220" r="22"/>
+</g>
+<g fill="#f3cb72" opacity=".55"><circle cx="145" cy="222" r="5"/><circle cx="180" cy="202" r="4"/><circle cx="1010" cy="237" r="5"/><circle cx="1060" cy="225" r="4"/></g>
+<path d="M0 263q200-17 400 2t400-2 400 0v27H0Z" fill="#244c2d" opacity=".5"/>
+</svg>
+"""
+
+
 # ---------------------------------------------------------------------------
-# Read village state and build global navigation
+# Shared state / navigation / top HUD
 # ---------------------------------------------------------------------------
 
 state = load_state()
@@ -240,398 +352,626 @@ player = state.get("player") if isinstance(state.get("player"), dict) else {}
 resources = state.get("resources") if isinstance(state.get("resources"), dict) else {}
 builders = state.get("builders") if isinstance(state.get("builders"), dict) else {}
 laboratory = state.get("laboratory") if isinstance(state.get("laboratory"), dict) else {}
-heroes = state.get("heroes") if isinstance(state.get("heroes"), list) else []
-wars = state.get("wars") if isinstance(state.get("wars"), list) else []
-recommendations = state.get("recommendations") if isinstance(state.get("recommendations"), list) else []
-source_label, source_hint = provenance(meta)
+heroes = [h for h in state.get("heroes", []) if isinstance(h, dict)] if isinstance(state.get("heroes", []), list) else []
+wars = [w for w in state.get("wars", []) if isinstance(w, dict)] if isinstance(state.get("wars", []), list) else []
+recommendations = [r for r in state.get("recommendations", []) if isinstance(r, dict)] if isinstance(state.get("recommendations", []), list) else []
+origin_label, origin_copy = data_origin(meta)
 
 player_name = player.get("name", "Chief")
 town_hall = player.get("town_hall_level", "—")
 
-pages = [
+PAGES = [
     "🏰  Kingdom Overview",
     "🏘️  Village Intelligence",
-    "⚒️  Upgrade Workshop",
+    "🦸  Hero Hall",
+    "⚒️  Upgrade Forge",
     "⚔️  War Planner",
-    "✨  AI Dispatches",
+    "✨  Spell & Gear Codex",
+    "🧠  AI Dispatches",
     "🗺️  Battle Map",
 ]
 
 with st.sidebar:
     st.markdown(
-        '<div class="brandlock"><div class="brandcrest">⚔</div><div><div class="brandname">S.C.O.U.T.</div>'
+        '<div class="brand"><div class="brandcrest">⚔</div><div><div class="brandname">S.C.O.U.T.</div>'
         '<div class="brandsub">Strategic Clash Operations</div></div></div>',
         unsafe_allow_html=True,
     )
-    st.markdown('<div class="section-kicker" style="margin:0 0 8px 3px">PICK YOUR COMMAND</div>', unsafe_allow_html=True)
-    page = st.radio("Command navigation", pages, label_visibility="collapsed")
+    st.markdown('<div class="section-kicker" style="margin:0 0 8px 3px">YOUR COMMAND DECK</div>', unsafe_allow_html=True)
+    page = st.radio("Navigation", PAGES, label_visibility="collapsed")
     st.markdown(
-        '<div class="sideonline"><b>● KEEP IS ACTIVE</b><span>Local village file loaded · no cloud required</span></div>'
-        '<div class="sidebottom">🛡 VILLAGE INTELLIGENCE<br>Economy & upgrade planning<br><br>'
-        '👁 BATTLE INTELLIGENCE<br>Computer vision connection pending<br><br>'
-        '⚖ CHIEF’S RULE<br>Advice only · You approve every move</div>',
+        '<div class="sidebar-status"><b>● KINGDOM SYSTEM ONLINE</b><span>Local JSON loaded · Offline capable</span></div>'
+        '<div class="sidebar-foot">⚔ BATTLE INTELLIGENCE<br>Computer Vision integration point<br><br>'
+        '⚒ VILLAGE INTELLIGENCE<br>Economy and war scheduling<br><br>👑 CHIEF’S AUTHORITY<br>Every action requires player approval</div>',
         unsafe_allow_html=True,
     )
 
-st.markdown(
-    f'<div class="topbar"><div><div class="topkicker">MULTI-AGENT HYBRID AI WAR ROOM</div>'
-    f'<div class="topname">KINGDOM COMMAND</div><div class="topdesc">Welcome to your strategic keep · Plan wisely, Chief.</div></div>'
-    f'<div class="topbadges"><span class="topbadge good">● LOCAL SYSTEM</span><span class="topbadge gold">{esc(source_label)}</span>'
-    f'<span class="topbadge">TH {esc(town_hall)} · {esc(player_name)}</span></div></div>',
-    unsafe_allow_html=True,
-)
+top_left, top_right = st.columns([1.1, .9], gap="small")
+with top_left:
+    st.markdown(
+        f'<div class="topbar"><div><div class="top-kicker">MULTI-AGENT HYBRID AI WAR ROOM</div>'
+        f'<div class="top-title">KINGDOM COMMAND</div><div class="top-sub">Welcome back, {esc(player_name)} · Your next move starts here</div></div></div>',
+        unsafe_allow_html=True,
+    )
+with top_right:
+    search = st.text_input("Search your kingdom", placeholder="Search heroes, upgrades, spells…", label_visibility="collapsed", key="global_search")
+    st.markdown(
+        f'<div style="display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-top:5px">'
+        f'<span class="top-badge green">● LOCAL MODE</span><span class="top-badge gold">{esc(origin_label)}</span>'
+        f'<span class="top-badge">TH {esc(town_hall)}</span></div>',
+        unsafe_allow_html=True,
+    )
 
-# Resources appear in the top HUD on every page.
-rc1, rc2, rc3 = st.columns(3, gap="small")
-for col, kind, label, key in [
-    (rc1, "gold", "GOLD", "gold"),
-    (rc2, "elixir", "ELIXIR", "elixir"),
-    (rc3, "dark", "DARK ELIXIR", "dark_elixir"),
-]:
-    with col:
-        resource_tile(kind, label, resources.get(key), resources.get(f"{key}_capacity"))
+resource_cols = st.columns(3, gap="small")
+with resource_cols[0]:
+    resource_card("GOLD", "gold", resources.get("gold"), resources.get("gold_capacity"))
+with resource_cols[1]:
+    resource_card("ELIXIR", "elixir", resources.get("elixir"), resources.get("elixir_capacity"))
+with resource_cols[2]:
+    resource_card("DARK ELIXIR", "dark", resources.get("dark_elixir"), resources.get("dark_elixir_capacity"))
+
+# Search is deliberately a filter, not an API call or a source of new game facts.
+if search.strip():
+    q = search.strip().casefold()
+    hits: list[tuple[str, str]] = []
+    for hero in heroes:
+        if q in str(hero.get("name", "")).casefold():
+            hits.append(("Hero", f'{hero.get("name")} · Level {hero.get("level", "—")}'))
+    for item in builders.get("active_upgrades", []) if isinstance(builders.get("active_upgrades", []), list) else []:
+        if isinstance(item, dict) and q in str(item.get("name", "")).casefold():
+            hits.append(("Upgrade", f'{item.get("name")} · {remaining(item.get("completion_at"))}'))
+    for war in wars:
+        if q in str(war.get("name", "")).casefold():
+            hits.append(("War", f'{war.get("name")} · {date_label(war.get("start_at"))}'))
+    for item in recommendations:
+        if q in (str(item.get("title", "")) + " " + str(item.get("reason", ""))).casefold():
+            hits.append(("Recommendation", str(item.get("title", ""))))
+    if hits:
+        st.markdown('<div class="game-panel" style="margin:5px 0 10px"><div class="panel-tag">KINGDOM SEARCH</div>', unsafe_allow_html=True)
+        for kind, detail in hits[:8]:
+            st.markdown(f'<div class="feed-row"><div class="feed-icon">⌕</div><div><div class="feed-name">{esc(kind)}</div><div class="feed-copy">{esc(detail)}</div></div></div>', unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)
+    else:
+        st.info("No matching records in the local village state.")
+
+# Dynamic countdown panel refreshes independently every 30 seconds.
+@st.fragment(run_every="30s")
+def live_countdown(label: str, value: Any, style: str = "timer"):
+    st.markdown(f'<div class="{esc(style)}">{esc(label)} · {esc(remaining(value))}</div>', unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
 # Kingdom Overview
 # ---------------------------------------------------------------------------
 
-if page == pages[0]:
-    title_block("PLAYER OVERVIEW", "THE KINGDOM IS YOURS", "A living snapshot of your village")
-    trophies = player.get("trophies")
-    player_level = player.get("level")
-    league = player.get("league")
-    clan = player.get("clan")
-    extra = "  ·  ".join(x for x in [
-        f"Level {e(player_level)}" if player_level is not None else "",
-        e(league) if league else "",
-        f"{fmt(trophies)} trophies" if trophies is not None else "",
-        f"Clan · {e(clan)}" if clan else "",
-    ] if x) or "Player level · league · trophies · clan details not supplied"
-
+if page == PAGES[0]:
+    section("KINGDOM OVERVIEW", "THE KINGDOM IS ALIVE", "Your village command deck · local account state")
+    king_image = image_html("heroes/barbarian_king.png", "Barbarian King", "banner-king", "INSTALL GAME ART")
+    queen_image = image_html("heroes/archer_queen.png", "Archer Queen", "banner-queen", "INSTALL GAME ART")
     st.markdown(
-        f'<div class="welcome"><div class="welcome-flag">CHIEF’S EDITION · S.C.O.U.T.</div>'
-        f'<div class="welcome-copy"><div class="welcome-kicker">⚜ YOUR VILLAGE, YOUR LEGACY</div>'
-        f'<div class="welcome-title">WELCOME BACK,<br>{e(player_name).upper()}!</div>'
-        f'<div class="welcome-description">Your kingdom is ready for its next move. Check the builders, keep your heroes ready,'
-        f' and let your strategist spot the opportunities hiding in your village.</div>'
-        f'<div class="welcome-tags"><span class="topbadge gold">TOWN HALL {e(town_hall)}</span>'
-        f'<span class="topbadge">{e(extra)}</span><span class="topbadge">{e(source_label)}</span></div></div>'
-        f'<div class="welcome-art">{king_art()}</div></div>',
+        f'<div class="kingdom-banner"><div class="banner-village">{VILLAGE_SCENE}</div>'
+        f'<div class="kingdom-copy"><div class="kingdom-kicker">⚜ WELCOME TO YOUR KINGDOM</div>'
+        f'<div class="kingdom-title">CHIEF {esc(player_name).upper()}<br>YOUR VILLAGE AWAITS.</div>'
+        f'<div class="kingdom-desc">A living view of your resources, heroes, builders, research and war schedule. '
+        f'Your AI strategist watches the details; you make the decisions.</div>'
+        f'<div class="kingdom-tags"><span class="top-badge gold">TOWN HALL {esc(town_hall)}</span>'
+        f'<span class="top-badge">{esc(origin_label)}</span><span class="top-badge">STRATEGIC COMMAND</span></div></div>'
+        f'<div class="kingdom-art"><div style="height:100%;display:flex;align-items:flex-end;gap:-10px">{king_image}{queen_image}</div></div>'
+        f'</div>',
         unsafe_allow_html=True,
     )
-    st.markdown(f'<div class="warning"><b>{e(source_label)}:</b> {e(source_hint)}. This is not a live game sync.</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="notice"><b>{esc(origin_label)}:</b> {esc(origin_copy)} Nothing here is a live sync with the game client.</div>', unsafe_allow_html=True)
 
-    available = builders.get("available")
-    total = builders.get("total")
-    try:
-        occupied = max(0, int(total) - int(available)) if available is not None and total is not None else None
-    except (TypeError, ValueError):
-        occupied = None
-    hero_down = sum(1 for h in heroes if isinstance(h, dict) and h.get("upgrading"))
-    lab_ready = bool(laboratory.get("available"))
-
-    title_block("THE ROYAL COUNCIL", "YOUR STRATEGY CREW", "A little advice goes a long way", "purple")
-    ai_col, metrics_col = st.columns([1.08, .92], gap="medium")
-    with ai_col:
-        latest = next((r for r in recommendations if isinstance(r, dict)), None)
-        ai_title = latest.get("title", "No urgent orders, Chief!") if latest else "Your strategist is warming up!"
-        ai_copy = latest.get("reason", "No explanation supplied.") if latest else "Once the economy and war agents are connected, I’ll help you choose upgrades, avoid war clashes and put idle builders to work."
+    # AI coach and kingdom readiness.
+    advisor, readiness = st.columns([1.1, .9], gap="medium")
+    with advisor:
+        section("THE ROYAL COUNCIL", "YOUR GRAND STRATEGIST", "Character-led intelligence · agent integration slot", "purple")
+        first = recommendations[0] if recommendations else None
+        ai_title = first.get("title", "No urgent orders, Chief!") if first else "Your strategist is ready."
+        ai_reason = first.get("reason", "No reason was supplied.") if first else "When the economy and war agents connect, this space will explain the next best upgrade and flag hero conflicts."
+        warden = image_html("heroes/grand_warden.png", "Grand Warden", "advisor-image", "INSTALL GAME ART")
         st.markdown(
-            f'<div class="gamepanel purple"><div class="aiwrap"><div class="wizard">{wizard_art()}</div>'
-            f'<div><div class="aikicker">✦ THE GRAND STRATEGIST · AI COACH</div><div class="aiquote">{e(ai_title)}</div>'
-            f'<div class="aibody">{e(ai_copy)}</div><div style="margin-top:9px">{status_pill("RECOMMENDATION LOADED" if latest else "READY FOR INTEGRATION", "medium" if latest else "neutral")}</div>'
+            f'<div class="game-panel ai"><div class="ai-layout"><div class="ai-portrait">{warden}</div><div>'
+            f'<div class="ai-kicker">✦ THE GRAND STRATEGIST · AI COACH</div><div class="ai-title">{esc(ai_title)}</div>'
+            f'<div class="ai-body">{esc(ai_reason)}</div><div style="margin-top:9px">{pill("LOCAL RECOMMENDATION" if first else "ORCHESTRATION PENDING", "medium" if first else "neutral")}</div>'
             f'</div></div></div>',
             unsafe_allow_html=True,
         )
-    with metrics_col:
+        p1, p2, p3 = st.columns(3)
+        prompts = ["Prioritize my builders", "Check hero war conflicts", "Explain my next upgrade"]
+        for col, prompt in zip([p1, p2, p3], prompts):
+            with col:
+                if st.button(prompt, key=f"coach_{prompt}", use_container_width=True):
+                    st.session_state["coach_prompt"] = prompt
+        if st.session_state.get("coach_prompt"):
+            st.caption(f'Prompt prepared: {st.session_state["coach_prompt"]} · connect the AI Orchestration interface to generate a response.')
+    with readiness:
+        section("KINGDOM READINESS", "HOW'S THE VILLAGE LOOKING?", "Calculated only from fields present in the JSON")
+        available = builders.get("available")
+        total = builders.get("total")
+        try:
+            occupied = max(0, int(total) - int(available)) if available is not None and total is not None else None
+        except (ValueError, TypeError):
+            occupied = None
+        upgrading_heroes = sum(1 for hero in heroes if hero.get("upgrading"))
         st.markdown(
-            f'<div class="gamepanel"><div class="panel-tag">KINGDOM READINESS</div><div class="panel-title">How’s the village looking?</div>'
-            f'<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:10px">'
-            f'<div class="ministat"><div class="ministat-value">{e(available if available is not None else "—")}/{e(total if total is not None else "—")}</div><div class="ministat-label">BUILDERS FREE</div></div>'
-            f'<div class="ministat"><div class="ministat-value">{e(hero_down)}</div><div class="ministat-label">HEROES DOWN</div></div>'
-            f'<div class="ministat"><div class="ministat-value">{e("READY" if lab_ready else "BUSY")}</div><div class="ministat-label">LAB STATUS</div></div>'
-            f'<div class="ministat"><div class="ministat-value">{e(len(wars))}</div><div class="ministat-label">WAR RECORDS</div></div>'
-            f'</div><div class="panel-copy" style="margin-top:9px">Status is derived from the local village file.</div></div>',
+            f'<div class="game-panel"><div class="panel-tag">LIVE VILLAGE SNAPSHOT</div>'
+            f'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px">'
+            f'<div class="mini-stat"><div class="mini-value">{esc(str(available) if available is not None else "—")}/{esc(str(total) if total is not None else "—")}</div><div class="mini-label">BUILDERS FREE</div></div>'
+            f'<div class="mini-stat"><div class="mini-value">{esc(str(occupied) if occupied is not None else "—")}</div><div class="mini-label">BUILDERS BUSY</div></div>'
+            f'<div class="mini-stat"><div class="mini-value">{upgrading_heroes}</div><div class="mini-label">HEROES UPGRADING</div></div>'
+            f'<div class="mini-stat"><div class="mini-value">{len(wars)}</div><div class="mini-label">WAR RECORDS</div></div>'
+            f'</div><div class="panel-copy" style="margin-top:10px">Laboratory · {esc("Available" if laboratory.get("available") else "Research in progress")}<br>'
+            f'Current research · {esc(laboratory.get("current_upgrade", "Not supplied"))}</div></div>',
             unsafe_allow_html=True,
         )
 
-    title_block("KINGDOM DASHBOARD", "THE FOUR CORNERS OF YOUR EMPIRE", "Tap a section in the command deck to dig deeper")
+    section("YOUR KINGDOM", "THE FOUR CORNERS OF YOUR EMPIRE", "Choose a room from the command deck to inspect it")
     q1, q2, q3, q4 = st.columns(4, gap="small")
+    attack_rate = player.get("performance", {}).get("attack_win_rate") if isinstance(player.get("performance"), dict) else None
     with q1:
-        attack = player.get("performance", {}).get("attack_win_rate") if isinstance(player.get("performance"), dict) else None
         st.markdown(
-            f'<div class="quad red"><div class="quad-icon">🏹</div><div class="quad-kicker">BATTLE RECORDS</div>'
-            f'<div class="quad-value">{e(str(attack)+"%" if attack is not None else "—")}</div>'
-            f'<div class="quad-title">Attack win rate</div><div class="quad-note">{"Player data provided" if attack is not None else "No attack history supplied"}</div></div>',
+            f'<div class="quad red"><div class="quad-icon">🏹</div><div class="quad-kicker">ATTACK INTELLIGENCE</div>'
+            f'<div class="quad-value">{esc(str(attack_rate)+"%" if attack_rate is not None else "—")}</div>'
+            f'<div class="quad-title">Battle win rate</div><div class="quad-note">{"Player data provided" if attack_rate is not None else "Attack history not synced"}</div></div>',
             unsafe_allow_html=True,
         )
     with q2:
         st.markdown(
-            f'<div class="quad"><div class="quad-icon">🔨</div><div class="quad-kicker">BUILDER CREW</div>'
-            f'<div class="quad-value">{e(str(occupied) if occupied is not None else "—")}</div>'
-            f'<div class="quad-title">Builders working</div><div class="quad-note">{e(available if available is not None else "—")} available · {e(total if total is not None else "—")} total</div></div>',
+            f'<div class="quad"><div class="quad-icon">⚒</div><div class="quad-kicker">BUILDER GUILD</div>'
+            f'<div class="quad-value">{esc(str(occupied) if occupied is not None else "—")}</div>'
+            f'<div class="quad-title">Builders at work</div><div class="quad-note">{esc(str(available) if available is not None else "—")} free · {esc(str(total) if total is not None else "—")} total</div></div>',
             unsafe_allow_html=True,
         )
     with q3:
         st.markdown(
-            f'<div class="quad purple"><div class="quad-icon">🧪</div><div class="quad-kicker">MAGIC LAB</div>'
-            f'<div class="quad-value">{e("READY" if lab_ready else "BUSY")}</div>'
-            f'<div class="quad-title">Research status</div><div class="quad-note">{e(laboratory.get("current_upgrade", "No current research supplied"))}</div></div>',
+            f'<div class="quad purple"><div class="quad-icon">🧪</div><div class="quad-kicker">ARCANE LAB</div>'
+            f'<div class="quad-value">{esc("READY" if laboratory.get("available") else "BUSY")}</div>'
+            f'<div class="quad-title">Research chamber</div><div class="quad-note">{esc(laboratory.get("current_upgrade", "No task supplied"))}</div></div>',
             unsafe_allow_html=True,
         )
     with q4:
         st.markdown(
-            f'<div class="quad"><div class="quad-icon">🛡️</div><div class="quad-kicker">HERO GARRISON</div>'
-            f'<div class="quad-value">{e(len(heroes))}</div>'
-            f'<div class="quad-title">Heroes recorded</div><div class="quad-note">{e(hero_down)} marked as upgrading</div></div>',
+            f'<div class="quad"><div class="quad-icon">🛡</div><div class="quad-kicker">HERO HALL</div>'
+            f'<div class="quad-value">{len(heroes)}</div><div class="quad-title">Heroes in local state</div>'
+            f'<div class="quad-note">{upgrading_heroes} marked as upgrading</div></div>',
             unsafe_allow_html=True,
         )
 
-    lower_left, lower_right = st.columns([1.05, .95], gap="medium")
-    with lower_left:
-        title_block("THE BUILDERS’ GUILD", "WHAT’S UNDER CONSTRUCTION", "Countdowns from recorded completion times")
-        active = builders.get("active_upgrades", [])
+    left, right = st.columns([1.05, .95], gap="medium")
+    with left:
+        section("BUILDERS' GUILD", "WHAT'S UNDER CONSTRUCTION", "Timers refresh automatically while this panel is open")
+        active = builders.get("active_upgrades", []) if isinstance(builders.get("active_upgrades", []), list) else []
         if active:
-            markup = '<div class="gamepanel">'
             for item in active:
                 if not isinstance(item, dict):
                     continue
-                markup += (
-                    f'<div class="builderline"><div class="buildermark">⚒</div><div class="builderdetail">'
-                    f'<div class="buildername">{e(item.get("name", "Unnamed upgrade"))}</div>'
-                    f'<div class="builderfinish">Expected · {e(pretty_time(item.get("completion_at")))}</div></div>'
-                    f'<div class="buildertimer">{e(timer(item.get("completion_at")))}</div></div>'
+                st.markdown(
+                    f'<div class="builder-card"><div class="builder-icon">⚒</div><div class="builder-info">'
+                    f'<div class="builder-name">{esc(item.get("name", "Unnamed upgrade"))}</div>'
+                    f'<div class="builder-date">Finish · {esc(date_label(item.get("completion_at")))}</div></div>'
+                    f'<div class="builder-count">{esc(remaining(item.get("completion_at")))}</div></div>',
+                    unsafe_allow_html=True,
                 )
-            markup += "</div>"
-            st.markdown(markup, unsafe_allow_html=True)
         else:
-            empty_panel("THE WORKSHOP IS QUIET", "No active builder upgrades are listed in the local state.", "🔨")
-    with lower_right:
-        title_block("HERO HALL", "YOUR HEROES", "Current status from local state", "red")
+            empty_panel("THE BUILDERS ARE WAITING", "No active upgrades have been entered in village_state.json.", "⚒")
+    with right:
+        section("HERO GARRISON", "YOUR GUARDIANS", "Actual portraits · levels/status from local data", "red")
         if heroes:
-            markup = '<div class="gamepanel">'
+            hero_html = '<div class="game-panel">'
             for hero in heroes:
-                if not isinstance(hero, dict):
-                    continue
+                hero_name = str(hero.get("name", "Unknown hero"))
+                path = HERO_ASSETS.get(hero_name, "")
+                art = image_html(path, hero_name, "roster-mini", "NO ART")
                 upgrading = bool(hero.get("upgrading"))
-                markup += (
-                    f'<div class="hero-mini"><div class="hero-badge">{e(str(hero.get("name", "H"))[:1])}</div>'
-                    f'<div style="flex:1"><div class="heroname">{e(hero.get("name", "Unknown hero"))} · Lvl {e(hero.get("level", "—"))}</div>'
-                    f'<div class="herostate">{e(timer(hero.get("completion_at")) if upgrading else "Not marked as upgrading")}</div></div>'
-                    f'{status_pill("UPGRADING" if upgrading else "AVAILABLE", "medium" if upgrading else "good")}</div>'
+                hero_html += (
+                    f'<div class="feed-row"><div style="width:45px;height:47px;display:flex;align-items:center;justify-content:center">{art}</div>'
+                    f'<div style="flex:1"><div class="feed-name">{esc(hero_name)} · Lvl {esc(hero.get("level", "—"))}</div>'
+                    f'<div class="feed-copy">{esc(remaining(hero.get("completion_at")) if upgrading else "No active upgrade recorded")}</div></div>'
+                    f'{pill("UPGRADING" if upgrading else "AVAILABLE", "medium" if upgrading else "good")}</div>'
                 )
-            markup += "</div>"
-            st.markdown(markup, unsafe_allow_html=True)
+            hero_html += "</div>"
+            st.markdown(hero_html, unsafe_allow_html=True)
         else:
-            empty_panel("NO HEROES IN THE ROSTER", "Add hero levels and availability to village_state.json.", "🛡️")
+            empty_panel("NO HERO DATA", "Hero names, levels and upgrade state are not present in your local JSON.", "🛡")
 
-    # Tiny activity log built only from actual recorded recommendations, wars and hero state.
-    title_block("KEEP NOTICEBOARD", "LATEST INTELLIGENCE", "Updates available in your local data")
-    notices: list[tuple[str, str, str]] = []
-    for item in recommendations[:3]:
-        if isinstance(item, dict):
-            notices.append(("✦", str(item.get("title", "Recommendation")), str(item.get("reason", ""))))
-    for war in wars[:2]:
-        if isinstance(war, dict):
-            notices.append(("⚔", str(war.get("name", "Clan War")), f"Starts · {pretty_time(war.get('start_at'))}"))
-    if notices:
-        for icon, title, copy in notices[:4]:
+    # Laboratory and war radar
+    lab_col, war_col = st.columns([.9, 1.1], gap="medium")
+    with lab_col:
+        section("ARCANE LABORATORY", "SPELL RESEARCH", "Current task and completion timer", "purple")
+        lab_name = str(laboratory.get("current_upgrade", "Research not supplied"))
+        icon_path = "spells/lightning.png" if "lightning" in lab_name.casefold() else "spells/rage.png"
+        spell_icon = image_html(icon_path, lab_name, "lab-spell-art", "INSTALL GAME ART")
+        st.markdown(
+            f'<div class="game-panel ai"><div style="display:flex;align-items:center;gap:12px">'
+            f'<div style="width:90px;height:90px;display:flex;align-items:center;justify-content:center">{spell_icon}</div>'
+            f'<div><div class="panel-tag">CURRENT RESEARCH</div><div class="panel-title">{esc(lab_name)}</div>'
+            f'{pill("AVAILABLE" if laboratory.get("available") else "BUSY", "good" if laboratory.get("available") else "medium")}'
+            f'<div class="panel-copy" style="margin-top:6px">{esc(remaining(laboratory.get("completion_at")))}</div></div></div></div>',
+            unsafe_allow_html=True,
+        )
+    with war_col:
+        section("WAR RADAR", "NEXT CLAN ENGAGEMENT", "Schedule from local state", "red")
+        if wars:
+            war = wars[0]
+            start_at = war.get("start_at")
             st.markdown(
-                f'<div class="feeditem"><div class="feedicon">{e(icon)}</div><div><div class="feedname">{e(title)}</div><div class="feedcopy">{e(copy)}</div></div></div>',
+                f'<div class="game-panel battle"><div class="panel-tag">CLAN WAR · SCHEDULED</div>'
+                f'<div class="panel-title">{esc(war.get("name", "Clan War"))}</div>'
+                f'<div class="panel-copy">Starts · {esc(date_label(start_at))}<br>Ends · {esc(date_label(war.get("end_at")))}</div>',
+                unsafe_allow_html=True,
+            )
+            live_countdown("WAR START", start_at, "timer war-timer")
+            st.markdown("</div>", unsafe_allow_html=True)
+        else:
+            empty_panel("NO WAR SCHEDULED", "Enter a known war start and end time to populate the radar.", "⚔")
+
+    section("KEEP NOTICEBOARD", "LATEST INTELLIGENCE", "Recent recommendations and known events")
+    notices: list[tuple[str, str, str, str]] = []
+    for rec in recommendations[:3]:
+        notices.append(("✦", str(rec.get("title", "Recommendation")), str(rec.get("reason", "")), str(rec.get("priority", "Info"))))
+    for war in wars[:2]:
+        notices.append(("⚔", str(war.get("name", "Clan War")), f"Starts · {date_label(war.get('start_at'))}", "WAR"))
+    if notices:
+        for icon, heading, copy, priority in notices[:5]:
+            tone = "high" if priority.lower() == "high" else "medium" if priority.lower() in {"medium", "war"} else "neutral"
+            st.markdown(
+                f'<div class="feed-row"><div class="feed-icon">{esc(icon)}</div><div style="flex:1">'
+                f'<div class="feed-name">{esc(heading)}</div><div class="feed-copy">{esc(copy)}</div></div>'
+                f'{pill(priority.upper(), tone)}</div>',
                 unsafe_allow_html=True,
             )
     else:
-        empty_panel("THE NOTICEBOARD IS EMPTY", "When agents report findings, they will show up here.")
+        empty_panel("THE NOTICEBOARD IS QUIET", "No recommendations or events have been recorded.")
 
 
 # ---------------------------------------------------------------------------
 # Village Intelligence
 # ---------------------------------------------------------------------------
 
-elif page == pages[1]:
-    title_block("VILLAGE INTELLIGENCE", "YOUR VILLAGE, UNDER THE MICROSCOPE", "Resource bank · builders · lab · heroes · clan war")
-    st.markdown(f'<div class="warning"><b>{e(source_label)}:</b> {e(source_hint)}. No live connection to the game.</div>', unsafe_allow_html=True)
-    left, right = st.columns([1.02, .98], gap="medium")
+elif page == PAGES[1]:
+    section("VILLAGE INTELLIGENCE", "YOUR VILLAGE, UP CLOSE", "Resource stores · builders · research · heroes · war calendar")
+    st.markdown(f'<div class="notice"><b>{esc(origin_label)}:</b> {esc(origin_copy)}</div>', unsafe_allow_html=True)
+    left, right = st.columns([1.03, .97], gap="medium")
     with left:
-        title_block("CONSTRUCTION YARD", "BUILDER STATUS", "The crew and its jobs")
-        b1, b2 = st.columns(2)
-        b1.metric("Free builders", builders.get("available", "—"))
-        b2.metric("Total builders", builders.get("total", "—"))
-        active = builders.get("active_upgrades", [])
+        section("CONSTRUCTION YARD", "BUILDER STATUS", "Active construction and availability")
+        c1, c2 = st.columns(2)
+        c1.metric("Builders available", builders.get("available", "—"))
+        c2.metric("Total builders", builders.get("total", "—"))
+        active = builders.get("active_upgrades", []) if isinstance(builders.get("active_upgrades", []), list) else []
         if active:
-            markup = '<div class="gamepanel">'
             for item in active:
                 if isinstance(item, dict):
-                    markup += f'<div class="builderline"><div class="buildermark">⚒</div><div class="builderdetail"><div class="buildername">{e(item.get("name"))}</div><div class="builderfinish">Finish · {e(pretty_time(item.get("completion_at")))}</div></div><div class="buildertimer">{e(timer(item.get("completion_at")))}</div></div>'
-            markup += "</div>"
-            st.markdown(markup, unsafe_allow_html=True)
+                    st.markdown(
+                        f'<div class="builder-card"><div class="builder-icon">⚒</div><div class="builder-info">'
+                        f'<div class="builder-name">{esc(item.get("name", "Upgrade"))}</div>'
+                        f'<div class="builder-date">Finish · {esc(date_label(item.get("completion_at")))}</div></div>'
+                        f'<div class="builder-count">{esc(remaining(item.get("completion_at")))}</div></div>',
+                        unsafe_allow_html=True,
+                    )
         else:
-            empty_panel("NO ACTIVE BUILDS", "Nothing is recorded in the builder queue.")
+            empty_panel("NO BUILDER QUEUE", "No active builder upgrades are listed.")
     with right:
-        title_block("ARCANE LABORATORY", "RESEARCH CHAMBER", "Your current research", "purple")
-        lab_available = bool(laboratory.get("available"))
+        section("ARCANE LAB", "RESEARCH STATUS", "Current research and countdown", "purple")
+        lab_busy = not bool(laboratory.get("available"))
         st.markdown(
-            f'<div class="gamepanel purple"><div class="panel-tag">LAB STATUS</div><div class="panel-title">{e("READY FOR RESEARCH" if lab_available else "RESEARCH IN PROGRESS")}</div>'
-            f'{status_pill("AVAILABLE" if lab_available else "BUSY", "good" if lab_available else "medium")}'
-            f'<div class="panel-copy" style="margin-top:11px">Current task · {e(laboratory.get("current_upgrade", "Not supplied"))}<br>'
-            f'Completion · {e(pretty_time(laboratory.get("completion_at")))}</div><div class="ministat-value" style="margin-top:8px">{e(timer(laboratory.get("completion_at")))}</div></div>',
+            f'<div class="game-panel ai"><div class="panel-tag">LABORATORY</div>'
+            f'<div class="panel-title">{esc(laboratory.get("current_upgrade", "No research supplied"))}</div>'
+            f'{pill("BUSY" if lab_busy else "AVAILABLE", "medium" if lab_busy else "good")}'
+            f'<div class="panel-copy" style="margin-top:10px">Expected completion · {esc(date_label(laboratory.get("completion_at")))}</div>',
             unsafe_allow_html=True,
         )
-    title_block("HERO GARRISON", "MEET THE GUARDIANS", "Level and availability from your state", "red")
+        live_countdown("RESEARCH TIMER", laboratory.get("completion_at"))
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    section("HERO GARRISON", "MEET YOUR HEROES", "Game portraits · current level and availability", "red")
     if heroes:
-        cols = st.columns(min(4, len(heroes)), gap="small")
+        hero_cols = st.columns(min(4, len(heroes)), gap="small")
         for idx, hero in enumerate(heroes):
-            if not isinstance(hero, dict):
-                continue
-            with cols[idx % len(cols)]:
+            with hero_cols[idx % len(hero_cols)]:
+                name = str(hero.get("name", "Unknown hero"))
+                path = HERO_ASSETS.get(name, "")
+                art = image_html(path, name, "village-hero-img", "INSTALL GAME ART")
                 upgrading = bool(hero.get("upgrading"))
                 st.markdown(
-                    f'<div class="gamepanel"><div class="hero-badge" style="width:42px;height:42px;font-size:1rem">{e(str(hero.get("name", "?"))[:1])}</div>'
-                    f'<div class="panel-title">{e(hero.get("name", "Unknown hero"))}</div><div class="ministat-value">LVL {e(hero.get("level", "—"))}</div>'
-                    f'{status_pill("UPGRADING" if upgrading else "AVAILABLE", "medium" if upgrading else "good")}'
-                    f'<div class="panel-copy" style="margin-top:9px">{e(timer(hero.get("completion_at")) if upgrading else "No upgrade recorded")}</div></div>',
+                    f'<div class="hero-card {"upgrading" if upgrading else ""}"><div class="hero-image">{art}</div>'
+                    f'<div class="hero-name">{esc(name)}</div><div class="hero-meta"><span class="hero-level">LVL {esc(hero.get("level", "—"))}</span>'
+                    f'{pill("UPGRADING" if upgrading else "AVAILABLE", "medium" if upgrading else "good")}</div>'
+                    f'<div class="hero-timer">{esc(remaining(hero.get("completion_at")) if upgrading else "No active upgrade recorded")}</div></div>',
                     unsafe_allow_html=True,
                 )
     else:
-        empty_panel("NO HERO RECORDS", "Add hero names, levels and status to your JSON.")
-    title_block("CLAN WAR CALENDAR", "UPCOMING ENGAGEMENTS", "The dates recorded in local state", "red")
+        empty_panel("HEROES NOT SYNCED", "Add hero name, level and upgrade status to village_state.json.", "🦸")
+
+    section("CLAN WAR CALENDAR", "KNOWN WAR WINDOWS", "Only the dates recorded in the local state", "red")
     if wars:
         for war in wars:
-            if isinstance(war, dict):
-                st.markdown(
-                    f'<div class="gamepanel red" style="margin-bottom:8px"><div class="panel-tag">CLAN WAR</div>'
-                    f'<div class="panel-title">{e(war.get("name", "Clan War"))}</div>'
-                    f'<div class="panel-copy">START · {e(pretty_time(war.get("start_at")))}<br>END · {e(pretty_time(war.get("end_at")))}</div></div>',
-                    unsafe_allow_html=True,
-                )
-    else:
-        empty_panel("NO WAR DATES", "No war schedule is recorded.")
-
-
-# ---------------------------------------------------------------------------
-# Upgrade Workshop
-# ---------------------------------------------------------------------------
-
-elif page == pages[2]:
-    title_block("UPGRADE ECONOMY", "THE UPGRADE WORKSHOP", "Spend wisely · keep every builder busy", "gold")
-    st.markdown('<div class="warning"><b>NO MADE-UP COSTS:</b> Recommendations only run against candidate upgrade data supplied in the JSON. Verified costs, durations and prerequisites are required.</div>', unsafe_allow_html=True)
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Builders free", builders.get("available", "—"))
-    c2.metric("Gold balance", fmt(resources.get("gold")))
-    c3.metric("Elixir balance", fmt(resources.get("elixir")))
-    candidates = state.get("upgrade_candidates", [])
-    if candidates and isinstance(candidates, list):
-        balances = {"gold": resources.get("gold"), "elixir": resources.get("elixir"), "dark_elixir": resources.get("dark_elixir")}
-        for idx, candidate in enumerate(candidates, 1):
-            if not isinstance(candidate, dict):
-                continue
-            cost = candidate.get("cost")
-            currency = candidate.get("currency")
-            balance = balances.get(currency)
-            known = isinstance(cost, (int, float)) and isinstance(balance, (int, float))
-            affordable = bool(known and balance >= cost)
             st.markdown(
-                f'<div class="feeditem"><div class="feedicon">⚒</div><div style="flex:1"><div class="feedname">{e(candidate.get("name", "Upgrade candidate"))}</div>'
-                f'<div class="feedcopy">Cost · {fmt(cost)} {e(currency)} · Duration · {e(candidate.get("duration", "Not provided"))}<br>'
-                f'{e(candidate.get("reason", "No reason supplied"))}</div></div>'
-                f'{status_pill("AFFORDABLE" if affordable else "NOT AFFORDABLE" if known else "COST UNKNOWN", "good" if affordable else "high" if known else "neutral")}</div>',
+                f'<div class="game-panel battle" style="margin-bottom:8px"><div class="panel-tag">CLAN WAR</div>'
+                f'<div class="panel-title">{esc(war.get("name", "Clan War"))}</div>'
+                f'<div class="panel-copy">START · {esc(date_label(war.get("start_at")))}<br>END · {esc(date_label(war.get("end_at")))}</div></div>',
                 unsafe_allow_html=True,
             )
     else:
-        empty_panel("THE FORGE NEEDS A CATALOGUE", "Add upgrade_candidates with name, cost, currency, duration and reason. The affordability check will use your balances.", "⚒")
-    title_block("FORGE CHECKLIST", "WHAT THE AGENT NEEDS", "Before a proper ranked upgrade plan")
-    checklist = [("Verified costs", "Price for each next-level upgrade"), ("Upgrade durations", "Expected build or research time"), ("Prerequisites", "Town Hall level and unlock requirements"), ("Current levels", "Where each building, troop and hero stands")]
+        empty_panel("NO WAR WINDOW", "No upcoming war details are entered.")
+
+
+# ---------------------------------------------------------------------------
+# Hero Hall
+# ---------------------------------------------------------------------------
+
+elif page == PAGES[2]:
+    section("HERO HALL", "THE GUARDIANS OF YOUR KINGDOM", "Inspect player heroes, upgrade state and equipped items", "red")
+    if not heroes:
+        empty_panel("NO HERO DATA", "The local village state does not contain hero records.", "🦸")
+    else:
+        hero_names = [str(h.get("name", "Unknown hero")) for h in heroes]
+        selected_name = st.selectbox("Inspect a hero", hero_names)
+        selected = find_hero(selected_name, heroes) or heroes[0]
+        hero_path = HERO_ASSETS.get(selected_name, "")
+        large_art = image_html(hero_path, selected_name, "hero-detail-art", "INSTALL GAME ART")
+        upgrading = bool(selected.get("upgrading"))
+        left, right = st.columns([.85, 1.15], gap="large")
+        with left:
+            st.markdown(
+                f'<div class="hero-card {"upgrading" if upgrading else ""}" style="min-height:330px">'
+                f'<div class="hero-image" style="height:235px">{large_art}</div><div class="hero-name">{esc(selected_name)}</div>'
+                f'<div class="hero-meta"><span class="hero-level">LEVEL {esc(selected.get("level", "—"))}</span>'
+                f'{pill("UPGRADING" if upgrading else "AVAILABLE", "medium" if upgrading else "good")}</div></div>',
+                unsafe_allow_html=True,
+            )
+        with right:
+            section("HERO PROFILE", selected_name.upper(), "Player-entered hero state")
+            st.markdown(
+                f'<div class="game-panel"><div class="mini-stat"><div class="mini-value">LEVEL {esc(selected.get("level", "—"))}</div>'
+                f'<div class="mini-label">CURRENT LEVEL IN LOCAL STATE</div></div>'
+                f'<div class="panel-copy" style="margin-top:11px">Status · {esc("Upgrading" if upgrading else "Not marked as upgrading")}<br>'
+                f'Completion · {esc(date_label(selected.get("completion_at")))}</div></div>',
+                unsafe_allow_html=True,
+            )
+            if upgrading:
+                live_countdown("UPGRADE TIMER", selected.get("completion_at"))
+            section("EQUIPMENT LOADOUT", "YOUR EQUIPPED GEAR", "Only equipment explicitly present in this hero's JSON record", "purple")
+            equipped = hero_equipment(selected)
+            if equipped:
+                cols = st.columns(2)
+                for idx, gear in enumerate(equipped[:2]):
+                    if isinstance(gear, dict):
+                        gear_name = str(gear.get("name", "Equipment"))
+                        level = gear.get("level")
+                    else:
+                        gear_name, level = str(gear), None
+                    known_path = None
+                    for label, path, owner in EQUIPMENT_ASSETS:
+                        if label.casefold() == gear_name.casefold():
+                            known_path = path
+                            break
+                    with cols[idx % 2]:
+                        art = image_html(known_path, gear_name, "equipment-art", "NO MATCHING ART") if known_path else f'<div class="asset-fallback equipment-art"><span>?</span><small>NO MATCHING ART</small></div>'
+                        st.markdown(
+                            f'<div class="codex-card"><div class="codex-image">{art}</div><div class="codex-name">{esc(gear_name)}</div>'
+                            f'<div class="codex-meta">Level {esc(level if level is not None else "Not supplied")}</div>{pill("PLAYER DATA", "good")}</div>',
+                            unsafe_allow_html=True,
+                        )
+            else:
+                empty_panel("LOADOUT NOT SYNCED", "No equipped items were supplied. Browse the gear codex for reference artwork, not an ownership claim.", "🧰")
+    section("HERO INTELLIGENCE", "ROSTER SUMMARY", "Numbers are calculated from the supplied hero records")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Heroes recorded", len(heroes))
+    c2.metric("Upgrading", sum(1 for h in heroes if h.get("upgrading")))
+    c3.metric("Not upgrading", sum(1 for h in heroes if not h.get("upgrading")))
+
+
+# ---------------------------------------------------------------------------
+# Upgrade Forge
+# ---------------------------------------------------------------------------
+
+elif page == PAGES[3]:
+    section("UPGRADE & ECONOMY AGENT", "THE UPGRADE FORGE", "Affordability · idle builders · resource allocation")
+    st.markdown('<div class="notice"><b>DATA RULE:</b> Existing upgrade catalogues and candidate prices are not included in the starter JSON. The quick calculator below evaluates only values you enter; it does not claim to know Clash upgrade prices.</div>', unsafe_allow_html=True)
+    active = builders.get("active_upgrades", []) if isinstance(builders.get("active_upgrades", []), list) else []
+    idle = builders.get("available")
+    a, b, c = st.columns(3)
+    a.metric("Idle builders", idle if idle is not None else "—")
+    b.metric("Gold balance", num(resources.get("gold")))
+    c.metric("Elixir balance", num(resources.get("elixir")))
+    left, right = st.columns([1.05, .95], gap="medium")
+    with left:
+        section("QUICK AFFORDABILITY CHECK", "TEST A CANDIDATE UPGRADE", "Enter a candidate cost from a trusted source")
+        with st.form("upgrade_affordability"):
+            candidate_name = st.text_input("Upgrade name", placeholder="e.g. Archer Tower")
+            currency = st.selectbox("Required resource", ["gold", "elixir", "dark_elixir"])
+            cost = st.number_input("Cost", min_value=0, step=100000, value=0)
+            duration = st.text_input("Expected duration (optional)", placeholder="e.g. 2d 12h")
+            submitted = st.form_submit_button("CHECK AFFORDABILITY", use_container_width=True)
+        if submitted:
+            balance = resources.get(currency)
+            if not candidate_name.strip():
+                st.warning("Enter a name for this candidate.")
+            elif not isinstance(balance, (int, float)):
+                st.warning(f"{currency.title()} balance is not available in local state.")
+            elif cost <= 0:
+                st.warning("Enter a cost greater than zero.")
+            elif balance >= cost:
+                st.success(f"Affordable based on entered values: {candidate_name} · remaining {num(balance - cost)} {currency}.")
+                st.session_state["upgrade_preview"] = {"name": candidate_name, "cost": int(cost), "currency": currency, "duration": duration}
+            else:
+                st.error(f"Not affordable from the recorded balance. Shortfall: {num(cost - balance)} {currency}.")
+                st.session_state["upgrade_preview"] = None
+        preview = st.session_state.get("upgrade_preview")
+        if preview:
+            st.markdown(
+                f'<div class="game-panel"><div class="panel-tag">LOCAL PREVIEW · NOT SAVED TO GAME</div>'
+                f'<div class="panel-title">{esc(preview["name"])}</div><div class="panel-copy">Cost · {num(preview["cost"])} {esc(preview["currency"])}<br>'
+                f'Duration · {esc(preview["duration"] or "Not supplied")}<br>Action · Player decides; no game action is triggered.</div></div>',
+                unsafe_allow_html=True,
+            )
+    with right:
+        section("BUILDER ALLOCATION", "CONSTRUCTION CAPACITY", "Use the queue to spot idle capacity")
+        if idle is None:
+            empty_panel("BUILDER STATE MISSING", "Enter available and total builder counts.")
+        elif int(idle) > 0:
+            st.markdown(
+                f'<div class="game-panel"><div class="panel-tag">CAPACITY OPPORTUNITY</div>'
+                f'<div class="mini-value">{esc(idle)} BUILDER(S) AVAILABLE</div>'
+                f'<div class="panel-copy">There is recorded idle construction capacity. A specific building recommendation requires verified candidate costs, durations and prerequisites.</div></div>',
+                unsafe_allow_html=True,
+            )
+        else:
+            empty_panel("ALL BUILDERS OCCUPIED", "No idle builder was recorded in the village state.", "⚒")
+        section("LABORATORY", "RESEARCH CAPACITY", "Current research status", "purple")
+        st.markdown(
+            f'<div class="game-panel ai"><div class="panel-title">{esc(laboratory.get("current_upgrade", "No research supplied"))}</div>'
+            f'{pill("AVAILABLE" if laboratory.get("available") else "BUSY", "good" if laboratory.get("available") else "medium")}'
+            f'<div class="panel-copy" style="margin-top:7px">{esc(date_label(laboratory.get("completion_at")))}</div></div>',
+            unsafe_allow_html=True,
+        )
+    section("AGENT REQUIREMENTS", "WHAT'S NEEDED FOR PRIORITIZED RECOMMENDATIONS", "This module will consume verified reference data")
+    reqs = [
+        ("UPGRADE CATALOGUE", "Candidate buildings, troops, spells and levels"),
+        ("VERIFIED COSTS", "Resource cost per next-level upgrade"),
+        ("DURATIONS", "Build or research time"),
+        ("PREREQUISITES", "Town Hall and unlock restrictions"),
+    ]
     cols = st.columns(4)
-    for col, (heading, detail) in zip(cols, checklist):
+    for col, (head, body) in zip(cols, reqs):
         with col:
-            st.markdown(f'<div class="gamepanel"><div class="panel-tag">{e(heading.upper())}</div><div class="panel-copy" style="margin-top:8px">{e(detail)}</div></div>', unsafe_allow_html=True)
+            with col:
+                st.markdown(f'<div class="game-panel"><div class="panel-tag">{esc(head)}</div><div class="panel-copy" style="margin-top:7px">{esc(body)}</div></div>', unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
 # War Planner
 # ---------------------------------------------------------------------------
 
-elif page == pages[3]:
-    title_block("WAR SCHEDULER AGENT", "THE CLAN WAR PLANNER", "Keep your heroes ready when battle calls", "red")
-    st.markdown('<div class="warning"><b>HOW THIS CHECK WORKS:</b> Hero upgrade completion times are compared with the recorded war start. Results are projections from local data, not a live game check.</div>', unsafe_allow_html=True)
+elif page == PAGES[4]:
+    section("WAR SCHEDULER AGENT", "THE CLAN WAR WAR-ROOM", "Protect hero availability before battle begins", "red")
+    st.markdown('<div class="notice"><b>HOW CONFLICTS ARE CHECKED:</b> recorded hero completion timestamps are compared with the recorded war start. It is a local scheduling projection, not live game telemetry.</div>', unsafe_allow_html=True)
     if not wars:
-        empty_panel("NO WAR SCHEDULE YET", "Add war start_at and end_at timestamps to the village state.", "⚔")
-    for war in wars:
-        if not isinstance(war, dict):
-            continue
-        start = parse_time(war.get("start_at"))
-        end = parse_time(war.get("end_at"))
-        title_block("SCHEDULED WAR", str(war.get("name", "Clan War")), f'{pretty_time(war.get("start_at"))} → {pretty_time(war.get("end_at"))}', "red")
+        empty_panel("NO WAR WINDOWS", "Enter war start_at and end_at values in village_state.json to activate the schedule checker.", "⚔")
+    for index, war in enumerate(wars, 1):
+        start = dt(war.get("start_at"))
+        end = dt(war.get("end_at"))
+        section(f"ENGAGEMENT {index:02d}", str(war.get("name", "Clan War")), f'{date_label(war.get("start_at"))} → {date_label(war.get("end_at"))}', "red")
         if not start or not end:
-            st.markdown('<div class="conflict alert"><div class="conflictname">War timing incomplete</div><div class="conflictcopy">Both valid start_at and end_at timestamps are required.</div></div>', unsafe_allow_html=True)
+            st.markdown('<div class="conflict alert"><div class="conflict-title">Incomplete war timing</div><div class="conflict-copy">Both start_at and end_at must be valid timestamps.</div></div>', unsafe_allow_html=True)
             continue
+        live_countdown("WAR BEGINS", war.get("start_at"), "timer war-timer")
         if not heroes:
-            empty_panel("HERO DATA NOT FOUND", "Cannot check availability without hero upgrade state.")
+            empty_panel("HERO RECORDS MISSING", "Cannot determine hero-upgrade conflicts without hero state.")
         for hero in heroes:
-            if not isinstance(hero, dict):
-                continue
+            name = hero.get("name", "Unknown hero")
             if not hero.get("upgrading"):
-                label, tone, copy, alert = "LOOKS CLEAR", "good", "Hero is not marked as upgrading in the local state.", ""
+                status, tone, reason, alert = "NO UPGRADE CONFLICT RECORDED", "good", "The local data does not mark this hero as upgrading.", ""
             else:
-                finish = parse_time(hero.get("completion_at"))
+                finish = dt(hero.get("completion_at"))
                 if not finish:
-                    label, tone, copy, alert = "TIME UNKNOWN", "medium", "Hero is upgrading, but completion time is missing or invalid.", ""
+                    status, tone, reason, alert = "COMPLETION UNKNOWN", "medium", "Hero is marked upgrading, but no valid completion timestamp is available.", ""
                 elif finish <= start:
-                    label, tone, copy, alert = "PROJECTED READY", "good", f'Recorded finish: {pretty_time(hero.get("completion_at"))}, before war starts.', ""
+                    status, tone, reason, alert = "PROJECTED READY BEFORE WAR", "good", f'Recorded finish is {date_label(hero.get("completion_at"))}.', ""
+                elif finish <= end:
+                    status, tone, reason, alert = "POTENTIAL WAR CONFLICT", "high", f'Hero is projected to finish after war begins: {date_label(hero.get("completion_at"))}.', " alert"
                 else:
-                    label, tone, copy, alert = "POTENTIAL CONFLICT", "high", f'Recorded finish: {pretty_time(hero.get("completion_at"))}, after war begins. Consider a different upgrade window.', " alert"
+                    status, tone, reason, alert = "UPGRADE EXTENDS PAST WAR", "high", f'Hero is projected to finish after the war window: {date_label(hero.get("completion_at"))}.', " alert"
             st.markdown(
-                f'<div class="conflict{alert}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center">'
-                f'<div class="conflictname">{e(hero.get("name", "Hero"))} · Level {e(hero.get("level", "—"))}</div>{status_pill(label, tone)}</div>'
-                f'<div class="conflictcopy">{e(copy)}</div></div>',
+                f'<div class="conflict{alert}"><div style="display:flex;justify-content:space-between;align-items:center;gap:7px">'
+                f'<div class="conflict-title">{esc(name)} · Level {esc(hero.get("level", "—"))}</div>{pill(status, tone)}</div>'
+                f'<div class="conflict-copy">{esc(reason)}</div></div>',
                 unsafe_allow_html=True,
             )
-    st.markdown('<div class="gamepanel purple"><div class="panel-tag">CHIEF’S FINAL WORD</div><div class="panel-title">S.C.O.U.T. advises. You command.</div><div class="panel-copy">The scheduler can suggest alternative windows. It never starts, cancels or changes an in-game upgrade.</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="game-panel ai"><div class="panel-tag">CHIEF'S AUTHORITY</div><div class="panel-title">S.C.O.U.T. advises. You command.</div><div class="panel-copy">Alternative schedules can be recommended after the player confirms their war window. No upgrade is ever started, cancelled or changed automatically.</div></div>', unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------------------
+# Spell & Gear Codex
+# ---------------------------------------------------------------------------
+
+elif page == PAGES[5]:
+    section("COLLECTION CODEX", "SPELLS, EQUIPMENT & TROOPS", "Actual game icon artwork · reference library only")
+    st.markdown('<div class="notice"><b>REFERENCE LIBRARY:</b> The images below illustrate Clash of Clans game items. They are not proof that these items are unlocked, owned, equipped or upgraded on this player account.</div>', unsafe_allow_html=True)
+    tab_spells, tab_equipment, tab_troops = st.tabs(["SPELL BOOK", "HERO EQUIPMENT", "TROOP BARRACKS"])
+    with tab_spells:
+        section("LABORATORY ARCHIVE", "SPELL BOOK", "Game spell icon reference", "purple")
+        cards = []
+        for name, path, label in SPELL_ASSETS:
+            cards.append(equipment_card(name, path, "Spell reference"))
+        st.markdown('<div class="codex-grid">' + "".join(cards) + "</div>", unsafe_allow_html=True)
+        section("CURRENT RESEARCH", str(laboratory.get("current_upgrade", "Research not supplied")), "From the player's local village state")
+        st.markdown(
+            f'<div class="game-panel ai"><div class="panel-copy">Status · {esc("Available" if laboratory.get("available") else "Busy")}<br>'
+            f'Expected completion · {esc(date_label(laboratory.get("completion_at")))}</div></div>',
+            unsafe_allow_html=True,
+        )
+    with tab_equipment:
+        section("BLACKSMITH ARCHIVE", "HERO EQUIPMENT", "Examples from the game asset library · not an owned loadout")
+        cards = [equipment_card(name, path, owner) for name, path, owner in EQUIPMENT_ASSETS]
+        st.markdown('<div class="codex-grid">' + "".join(cards) + "</div>", unsafe_allow_html=True)
+    with tab_troops:
+        section("ARMY ARCHIVE", "TROOP BARRACKS", "Reference icons for strategy and composition panels")
+        cards = [equipment_card(name, path, "Troop reference") for name, path in TROOP_ASSETS]
+        st.markdown('<div class="codex-grid">' + "".join(cards) + "</div>", unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
 # AI Dispatches
 # ---------------------------------------------------------------------------
 
-elif page == pages[4]:
-    title_block("THE STRATEGIST'S MAIL", "AI DISPATCHES", "Prioritized recommendations from local state and connected agents", "purple")
-    st.markdown(f'<div class="warning"><b>{e(source_label)}:</b> {e(source_hint)}. Confidence and evidence are displayed only when supplied by the agent.</div>', unsafe_allow_html=True)
+elif page == PAGES[6]:
+    section("THE STRATEGIST'S DESK", "AI DISPATCHES", "Priorities, reasons, evidence and player approval", "purple")
+    st.markdown(f'<div class="notice"><b>{esc(origin_label)}:</b> {esc(origin_copy)} Confidence and evidence appear only when supplied by an agent.</div>', unsafe_allow_html=True)
     if not recommendations:
-        empty_panel("NO DISPATCHES RECEIVED", "The recommendation list is currently empty.", "✉")
-    for idx, item in enumerate(recommendations, 1):
-        if not isinstance(item, dict):
-            continue
+        empty_panel("NO DISPATCHES RECEIVED", "The local recommendations list is empty. Connect the orchestration agent to populate this room.", "✦")
+    for index, item in enumerate(recommendations, 1):
         priority = str(item.get("priority", "Unranked"))
         tone = "high" if priority.lower() == "high" else "medium" if priority.lower() in {"medium", "normal"} else "neutral"
         st.markdown(
-            f'<div class="feeditem"><div class="feedicon">{idx:02d}</div><div style="flex:1"><div class="feedname">{e(item.get("title", "Recommendation"))}</div>'
-            f'<div class="feedcopy">{e(item.get("reason", "No explanation provided."))}</div></div>{status_pill(priority.upper(), tone)}</div>',
+            f'<div class="feed-row"><div class="feed-icon">{index:02d}</div><div style="flex:1">'
+            f'<div class="feed-name">{esc(item.get("title", "Recommendation"))}</div>'
+            f'<div class="feed-copy">{esc(item.get("reason", "No reason was supplied."))}</div></div>{pill(priority.upper(), tone)}</div>',
             unsafe_allow_html=True,
         )
         confidence = item.get("confidence")
         evidence = item.get("evidence")
         evidence_text = "; ".join(map(str, evidence)) if isinstance(evidence, list) else evidence
-        st.caption(f"Confidence: {confidence if confidence is not None else 'Not supplied'} · Evidence: {evidence_text if evidence_text else 'Not supplied'}")
-    st.markdown('<div class="gamepanel"><div class="panel-tag">PLAYER APPROVAL GATE</div><div class="panel-title">No action is taken for you.</div><div class="panel-copy">Reports remain advisory. Approval tracking will be added after the shared Pydantic contract is agreed with the orchestration lead.</div></div>', unsafe_allow_html=True)
+        st.caption(f'Confidence · {confidence if confidence is not None else "Not supplied"}  |  Evidence · {evidence_text if evidence_text else "Not supplied"}')
+    st.markdown('<div class="game-panel"><div class="panel-tag">PLAYER APPROVAL GATE</div><div class="panel-title">No automatic actions.</div><div class="panel-copy">This report is read-only. Approval/action tracking will be connected after the shared Pydantic interface is agreed with the AI Orchestration Lead.</div></div>', unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
-# Battle Map placeholder for the CV/orchestration team's integration
+# Battle Map — integration point for the Computer Vision Lead
 # ---------------------------------------------------------------------------
 
 else:
-    title_block("BATTLE INTELLIGENCE", "THE WAR MAP", "Reserved for computer-vision and orchestration integration", "red")
-    st.markdown('<div class="warning"><b>INTEGRATION PLACEHOLDER:</b> This page does not change the Computer Vision or AI Orchestration modules.</div>', unsafe_allow_html=True)
-    left, right = st.columns([1.1, .9], gap="medium")
+    section("BATTLE INTELLIGENCE", "ENEMY SCOUTING MAP", "Base image intake · computer vision integration slot", "red")
+    st.markdown('<div class="notice"><b>CV TEAM BOUNDARY:</b> This screen previews an image locally. It does not run detection or modify the Computer Vision module. That integration must use the shared agent contract.</div>', unsafe_allow_html=True)
+    left, right = st.columns([1.05, .95], gap="medium")
     with left:
-        st.markdown('<div class="gamepanel red"><div class="panel-tag">01 · ENEMY INTELLIGENCE</div><div class="panel-title">Scout the enemy village</div><div class="panel-copy">Base image intake, building recognition and threat identification will appear here after the CV lead exposes the agreed interface.</div></div>', unsafe_allow_html=True)
-        st.markdown('<div class="gamepanel" style="margin-top:8px"><div class="panel-tag">02 · BATTLE PLAN</div><div class="panel-title">Choose your attack route</div><div class="panel-copy">Army composition, attack strategy, tactical criticism and verification are reserved for the orchestration integration.</div></div>', unsafe_allow_html=True)
+        section("SCOUTING INPUT", "UPLOAD AN ENEMY BASE IMAGE", "Local preview only")
+        uploaded = st.file_uploader("Choose base screenshot", type=["png", "jpg", "jpeg", "webp"], label_visibility="collapsed")
+        if uploaded:
+            st.image(uploaded, caption="Enemy base image · local preview", use_container_width=True)
+        else:
+            empty_panel("NO ENEMY BASE LOADED", "Upload a screenshot to preview the image before passing it to the Computer Vision agent.", "🗺")
     with right:
-        empty_panel("WAITING FOR THE SCOUTS", "No base image, detected buildings, attack plan or battle result has been supplied.", "🗺️")
+        section("INTELLIGENCE PIPELINE", "BATTLE ANALYSIS", "Reserved for CV and orchestration outputs", "red")
+        stages = [
+            ("01", "BASE IMAGE INTAKE", "Awaiting uploaded image"),
+            ("02", "BUILDING DETECTION", "Computer Vision integration pending"),
+            ("03", "THREAT ASSESSMENT", "Threat map not supplied"),
+            ("04", "ATTACK STRATEGY", "Orchestration integration pending"),
+            ("05", "TACTICAL VERIFICATION", "Verification output not supplied"),
+        ]
+        for number, name, desc in stages:
+            st.markdown(
+                f'<div class="builder-card"><div class="builder-icon">{number}</div><div class="builder-info">'
+                f'<div class="builder-name">{esc(name)}</div><div class="builder-date">{esc(desc)}</div></div>{pill("PENDING", "neutral")}</div>',
+                unsafe_allow_html=True,
+            )
 
 
 st.markdown(
-    f'<div class="footer">STATE SOURCE · {e(meta.get("source", "unspecified"))} &nbsp; · &nbsp; LAST UPDATED · {e(meta.get("updated_at") or "NOT RECORDED")} &nbsp; · &nbsp; PLAYER APPROVAL REQUIRED &nbsp; · &nbsp; NO GAME-CLIENT AUTOMATION</div>',
+    f'<div class="footer">S.C.O.U.T. · SOURCE {esc(meta.get("source", "unspecified"))} · '
+    f'UPDATED {esc(meta.get("updated_at") or "NOT RECORDED")} · '
+    'NON-COMMERCIAL STUDENT FAN PROJECT · PLAYER APPROVAL REQUIRED · NO GAME-CLIENT AUTOMATION</div>',
     unsafe_allow_html=True,
 )
