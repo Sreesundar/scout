@@ -361,6 +361,20 @@ st.markdown(
     .stTextInput input,.stNumberInput input,.stSelectbox div[data-baseweb="select"]>div{background:#283a28;color:#fff2d9;border-color:rgba(247,200,75,.25)}
     .stButton>button{background:linear-gradient(180deg,#f3cc62,#bf842a);color:#30200d;border:1px solid #ffe39b;border-radius:9px;font-weight:800}.stButton>button:hover{color:#251707;border-color:#fff0bf;filter:brightness(1.07)}
     [data-testid="stFileUploader"]{border:1px dashed rgba(247,200,75,.3);border-radius:11px;background:rgba(0,0,0,.12)}
+    .brandname,.topname,.section-title,.panel-title,.ai-title,.kingdom-title,.hero-name,.empty-title,.codex-item-name{font-family:'Supercell Magic','Lilita One','Baloo 2',sans-serif!important;letter-spacing:.025em}
+    .codex-item-card{border:1px solid rgba(247,200,75,.25);border-radius:13px;background:linear-gradient(145deg,#435c36,#263a2b);padding:10px;min-height:190px;box-shadow:0 7px 18px rgba(0,0,0,.2);transition:transform .18s,border-color .18s,box-shadow .18s}
+    .codex-item-card:hover{transform:translateY(-4px);border-color:#ffe18b;box-shadow:0 13px 23px rgba(0,0,0,.27)}
+    .codex-item-art{height:112px;display:flex;align-items:center;justify-content:center;margin-bottom:5px}
+    .codex-card-image{width:100%;height:108px;object-fit:contain;filter:drop-shadow(0 4px 7px rgba(0,0,0,.34))}
+    .codex-item-name{font-size:.72rem;font-weight:800;color:#fff1d4;line-height:1.2;min-height:30px}
+    .codex-item-meta{font-size:.52rem;color:#d0bd96;margin-top:3px;min-height:15px}
+    .codex-item-bottom{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:7px}
+    .codex-detail{border:1px solid rgba(247,200,75,.35);border-radius:14px;background:linear-gradient(145deg,#3e5634,#24372a);padding:14px;box-shadow:0 10px 24px rgba(0,0,0,.22)}
+    .codex-detail-art{height:250px;width:100%;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
+    .codex-stat{border:1px solid rgba(247,200,75,.18);background:rgba(0,0,0,.18);border-radius:9px;padding:8px}
+    .codex-stat-label{font-size:.48rem;color:#d5bc83;letter-spacing:.1em}
+    .codex-stat-value{font:800 1.12rem Rajdhani,sans-serif;color:#ffe092;margin-top:2px;overflow-wrap:anywhere}
+    .fan-disclaimer{font-size:.66rem;line-height:1.5;color:#d3c39e;border-top:1px solid rgba(247,200,75,.16);padding-top:9px;margin-top:10px}
     @media(max-width:980px){.block-container{padding-left:1rem;padding-right:1rem}.kingdom-copy{width:78%}.kingdom-art{width:38%;opacity:.8}.codex-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:620px){.kingdom-art{opacity:.24;width:55%}.kingdom-copy{width:100%;padding:18px}.topbar{align-items:flex-start;flex-direction:column}.top-badges{justify-content:flex-start}.codex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     </style>
@@ -957,33 +971,140 @@ elif page == PAGES[4]:
 
 
 # ---------------------------------------------------------------------------
-# Spell & Gear Codex
+# Full Game Codex — locally installed image catalogue
 # ---------------------------------------------------------------------------
 
 elif page == PAGES[5]:
-    section("COLLECTION CODEX", "SPELLS, EQUIPMENT & TROOPS", "Actual game icon artwork · reference library only")
-    st.markdown('<div class="notice"><b>REFERENCE LIBRARY:</b> The images below illustrate Clash of Clans game items. They are not proof that these items are unlocked, owned, equipped or upgraded on this player account.</div>', unsafe_allow_html=True)
-    tab_spells, tab_equipment, tab_troops = st.tabs(["SPELL BOOK", "HERO EQUIPMENT", "TROOP BARRACKS"])
-    with tab_spells:
-        section("LABORATORY ARCHIVE", "SPELL BOOK", "Game spell icon reference", "purple")
-        cards = []
-        for name, path, label in SPELL_ASSETS:
-            cards.append(equipment_card(name, path, "Spell reference"))
-        st.markdown('<div class="codex-grid">' + "".join(cards) + "</div>", unsafe_allow_html=True)
-        section("CURRENT RESEARCH", str(laboratory.get("current_upgrade", "Research not supplied")), "From the player's local village state")
-        st.markdown(
-            f'<div class="game-panel ai"><div class="panel-copy">Status · {esc("Available" if laboratory.get("available") else "Busy")}<br>'
-            f'Expected completion · {esc(date_label(laboratory.get("completion_at")))}</div></div>',
-            unsafe_allow_html=True,
+    section("THE CLASH CODEX", "THE COMPLETE GAME ARMOURY", "Actual game art · searchable reference library · local images")
+    st.markdown(
+        '<div class="notice"><b>UNOFFICIAL REFERENCE LIBRARY:</b> Artwork and catalogue entries are community-maintained references. '
+        'They are not proof that items are unlocked, owned, equipped or available at this player account level. '
+        'No game-client connection or automation is used.</div>',
+        unsafe_allow_html=True,
+    )
+    codex = load_game_codex()
+    if not codex:
+        st.warning("The local image catalogue has not been installed yet.")
+        st.code("python scripts/sync_game_codex.py", language="powershell")
+        st.caption("Run the installer once. It downloads static reference data and image files into assets/game/; nothing is hotlinked at runtime.")
+    else:
+        all_items = [item for item in codex.get("items", []) if isinstance(item, dict)]
+        section_order = ["ATTACK", "DEFENSE", "VILLAGE & ITEMS", "OTHER BASES"]
+        section_choice = st.radio(
+            "CODEX ROOM",
+            section_order,
+            horizontal=True,
+            key="codex_section",
+            format_func=lambda value: {
+                "ATTACK": "⚔ ATTACK",
+                "DEFENSE": "🛡 DEFENSE",
+                "VILLAGE & ITEMS": "🏰 VILLAGE & ITEMS",
+                "OTHER BASES": "🌐 OTHER BASES",
+            }.get(value, value),
         )
-    with tab_equipment:
-        section("BLACKSMITH ARCHIVE", "HERO EQUIPMENT", "Examples from the game asset library · not an owned loadout")
-        cards = [equipment_card(name, path, owner) for name, path, owner in EQUIPMENT_ASSETS]
-        st.markdown('<div class="codex-grid">' + "".join(cards) + "</div>", unsafe_allow_html=True)
-    with tab_troops:
-        section("ARMY ARCHIVE", "TROOP BARRACKS", "Reference icons for strategy and composition panels")
-        cards = [equipment_card(name, path, "Troop reference") for name, path in TROOP_ASSETS]
-        st.markdown('<div class="codex-grid">' + "".join(cards) + "</div>", unsafe_allow_html=True)
+        section_items = [item for item in all_items if item.get("section") == section_choice]
+        groups = sorted({str(item.get("group", "Other")) for item in section_items})
+        f1, f2 = st.columns([.62, .38], gap="small")
+        with f1:
+            group_choice = st.selectbox("COLLECTION", ["All collections"] + groups, key="codex_group")
+        with f2:
+            search_term = st.text_input("FIND AN ITEM", placeholder="Search troops, defenses, spells…", key="codex_search")
+
+        filtered = section_items
+        if group_choice != "All collections":
+            filtered = [item for item in filtered if item.get("group") == group_choice]
+        if search_term.strip():
+            needle = search_term.strip().casefold()
+            filtered = [
+                item for item in filtered
+                if needle in str(item.get("name", "")).casefold()
+                or needle in str(item.get("description", "")).casefold()
+                or needle in str(item.get("hero", "")).casefold()
+                or needle in str(item.get("building", "")).casefold()
+            ]
+        filtered.sort(key=lambda item: (str(item.get("group", "")), str(item.get("name", "")).casefold()))
+
+        m1, m2, m3 = st.columns(3)
+        m1.metric("ITEMS IN ROOM", len(section_items))
+        m2.metric("MATCHING ITEMS", len(filtered))
+        m3.metric("IMAGES INSTALLED", sum(1 for item in filtered if item.get("image_available")))
+
+        if not filtered:
+            empty_panel("NO MATCHING ITEMS", "Try another collection or search term.", "⌕")
+        else:
+            page_size = 20
+            page_count = (len(filtered) + page_size - 1) // page_size
+            page_key = f"codex_page_{section_choice}_{group_choice}"
+            current_page = st.session_state.get(page_key, 0)
+            current_page = max(0, min(current_page, page_count - 1))
+            page_items = filtered[current_page * page_size:(current_page + 1) * page_size]
+            pg1, pg2, pg3 = st.columns([.2, .6, .2])
+            with pg1:
+                if st.button("◀ PREVIOUS", disabled=current_page == 0, key=f"{page_key}_prev"):
+                    st.session_state[page_key] = max(0, current_page - 1)
+                    st.rerun()
+            with pg2:
+                st.markdown(
+                    f'<div style="text-align:center;color:#e8d5ad;font-size:.62rem;padding:.55rem">'
+                    f'PAGE {current_page + 1} OF {page_count} · SHOWING {len(page_items)} ITEMS</div>',
+                    unsafe_allow_html=True,
+                )
+            with pg3:
+                if st.button("NEXT ▶", disabled=current_page >= page_count - 1, key=f"{page_key}_next"):
+                    st.session_state[page_key] = min(page_count - 1, current_page + 1)
+                    st.rerun()
+
+            cols = st.columns(4, gap="small")
+            for index, item in enumerate(page_items):
+                with cols[index % 4]:
+                    render_codex_item_card(item, index)
+
+        selected_id = st.session_state.get("codex_selected_id")
+        selected = next((item for item in all_items if str(item.get("id")) == str(selected_id)), None)
+        if selected:
+            st.divider()
+            section("ITEM INSPECTION", str(selected.get("name", "Unknown item")).upper(), str(selected.get("group", "Game reference")))
+            left, right = st.columns([.38, .62], gap="large")
+            with left:
+                art = image_html(selected.get("image") or "", str(selected.get("name", "Item")), "codex-detail-art", "IMAGE NOT INSTALLED")
+                st.markdown(f'<div class="codex-detail">{art}</div>', unsafe_allow_html=True)
+            with right:
+                st.markdown(
+                    f'<div class="codex-detail"><div class="panel-tag">{esc(selected.get("section", "REFERENCE"))} · {esc(selected.get("dataset", ""))}</div>'
+                    f'<div class="panel-title" style="font-size:1.15rem">{esc(selected.get("name", "Unknown item"))}</div>'
+                    f'<div class="panel-copy">{esc(selected.get("description") or "No description supplied in the local catalogue.")}</div>'
+                    f'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">'
+                    f'{pill(str(selected.get("group", "REFERENCE")), "medium")}'
+                    f'{pill(str(selected.get("rarity") or "NO RARITY DATA"), "neutral")}'
+                    f'{pill("IMAGE READY" if selected.get("image_available") else "IMAGE MISSING", "good" if selected.get("image_available") else "neutral")}'
+                    f'</div><div class="panel-copy">Village · {esc(selected.get("village") or "Not specified")}<br>'
+                    f'Production building · {esc(selected.get("building") or "Not specified")}<br>'
+                    f'Hero association · {esc(selected.get("hero") or "Not specified")}<br>'
+                    f'Levels in source data · {esc(selected.get("levels_count", 0))}<br>'
+                    f'Max level in source snapshot · {esc(selected.get("max_level") or "Not supplied")}</div></div>',
+                    unsafe_allow_html=True,
+                )
+                latest_stats = selected.get("latest_stats") if isinstance(selected.get("latest_stats"), dict) else {}
+                stat_pairs = [(k, v) for k, v in latest_stats.items() if k != "max_level_in_source"]
+                if stat_pairs:
+                    stat_cols = st.columns(min(4, len(stat_pairs)))
+                    for idx, (key, value) in enumerate(stat_pairs[:4]):
+                        label, shown = codex_stat_label(key, value)
+                        with stat_cols[idx]:
+                            st.markdown(
+                                f'<div class="codex-stat"><div class="codex-stat-label">{esc(label)}</div>'
+                                f'<div class="codex-stat-value">{esc(shown)}</div></div>',
+                                unsafe_allow_html=True,
+                            )
+                if st.button("CLOSE INSPECTION", key="close_codex_inspection"):
+                    st.session_state["codex_selected_id"] = None
+                    st.rerun()
+
+        st.caption(
+            f'Catalogue generated {codex.get("generated_at", "unknown time")} · '
+            f'{codex.get("total_items", len(all_items))} reference entries · '
+            f'{codex.get("images_installed", 0)} local images installed'
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -1049,3 +1170,10 @@ st.markdown(
     'NON-COMMERCIAL STUDENT FAN PROJECT · PLAYER APPROVAL REQUIRED · NO GAME-CLIENT AUTOMATION</div>',
     unsafe_allow_html=True,
 )
+st.markdown(
+    '<div class="fan-disclaimer">This material is unofficial and is not endorsed by Supercell. '
+    'For more information see Supercell’s Fan Content Policy: '
+    '<a href="https://www.supercell.com/fan-content-policy/" target="_blank">www.supercell.com/fan-content-policy</a>.</div>',
+    unsafe_allow_html=True,
+)
+
