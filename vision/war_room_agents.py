@@ -1,182 +1,226 @@
-import json
+﻿import os
 import time
 from pathlib import Path
-from typing import List, Literal
+from typing import Type, TypeVar
+
 import cv2
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
-from google.genai.errors import ServerError
+from pydantic import BaseModel, Field
 
-load_dotenv(Path(__file__).with_name(".env"))
+load_dotenv()
+
+T = TypeVar("T", bound=BaseModel)
+
+DEFAULT_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-3.5-flash-lite",
+]
 
 
 class ThreatBuilding(BaseModel):
-    id: str = Field(description="Short ID like t1, t2")
-    type: str = Field(
-        description="Defense name e.g. Scattershot, Inferno Tower, Air Defense, Eagle Artillery, Town Hall, Clan Castle"
-    )
-    mode: str = Field(default="Standard", description="Single, Multi, Ground, Air, or Standard")
-    x: float = Field(description="Normalized horizontal coordinate between 0.0 and 1.0")
-    y: float = Field(description="Normalized vertical coordinate between 0.0 and 1.0")
-    radius: float = Field(description="Normalized danger radius between 0.05 and 0.18")
+    id: str = Field(..., description="Short identifier like t1, t2")
+    type: str = Field(..., description="Defense or key building name")
+    mode: str = Field(default="Standard", description="Mode if applicable, else Standard")
+    x: float = Field(..., ge=0.0, le=1.0, description="Normalized x coordinate (0.0 to 1.0)")
+    y: float = Field(..., ge=0.0, le=1.0, description="Normalized y coordinate (0.0 to 1.0)")
+    radius: float = Field(..., ge=0.01, le=2.0, description="Normalized radius")
 
 
 class ScoutReport(BaseModel):
-    town_hall_level: int = Field(description="Estimated Town Hall level")
-    base_archetype: str = Field(description="e.g. Anti-2 Star Box, Ring Base, Diamond Teaser")
-    threats: List[ThreatBuilding]
-    scout_summary: str = Field(description="Concise 2-sentence summary of major defensive compartments")
+    town_hall_level: int = Field(..., description="Detected Town Hall level")
+    base_archetype: str = Field(..., description="Base layout archetype")
+    threats: list[ThreatBuilding] = Field(default_factory=list)
+    scout_summary: str = Field(..., description="Concise base summary")
 
 
 class EntryArrow(BaseModel):
-    label: str = Field(description="e.g. Queen Charge Entry, Funnel Siege, Main Push")
-    start_x: float
-    start_y: float
-    end_x: float
-    end_y: float
+    label: str = Field(..., description="Push or funnel label")
+    start_x: float = Field(..., ge=0.0, le=1.0)
+    start_y: float = Field(..., ge=0.0, le=1.0)
+    end_x: float = Field(..., ge=0.0, le=1.0)
+    end_y: float = Field(..., ge=0.0, le=1.0)
 
 
 class SpellZone(BaseModel):
-    spell: Literal["Rage", "Freeze", "Heal", "Jump", "Poison", "Invisibility", "Overgrowth"]
-    x: float
-    y: float
-    radius: float
+    spell: str = Field(..., description="Spell name such as Rage, Heal, Freeze, Jump, Poison, Invisibility, Overgrowth")
+    x: float = Field(..., ge=0.0, le=1.0)
+    y: float = Field(..., ge=0.0, le=1.0)
+    radius: float = Field(..., ge=0.01, le=2.0)
 
 
-class TacticalPlan(BaseModel):
-    army_composition: str = Field(description="Recommended army tailored to base weaknesses")
-    entry_arrows: List[EntryArrow]
-    spell_zones: List[SpellZone]
-    step_by_step_callouts: List[str] = Field(description="4-5 chronological live raid callouts")
+class TacticianPlan(BaseModel):
+    army_composition: str = Field(..., description="Recommended army composition")
+    entry_arrows: list[EntryArrow] = Field(default_factory=list)
+    spell_zones: list[SpellZone] = Field(default_factory=list)
+    step_by_step_callouts: list[str] = Field(default_factory=list)
 
 
 class CriticReview(BaseModel):
-    approved: bool
-    trap_warnings: List[str] = Field(description="Likely Tornado Trap, Giant Bomb, or Seeking Air Mine spots")
-    pathing_fixes: List[str] = Field(description="Adjustments to prevent troop splitting or time-fail")
-    final_verdict: str = Field(description="Final sign-off summary from the Critic Agent")
+    approved: bool = Field(...)
+    trap_warnings: list[str] = Field(default_factory=list)
+    pathing_fixes: list[str] = Field(default_factory=list)
+    final_verdict: str = Field(...)
 
 
-def _image_to_jpeg_part(image_path: str, max_width: int = 1024, quality: int = 80) -> types.Part:
-    img = cv2.imread(image_path)
+class WarRoomResult(BaseModel):
+    scout: ScoutReport
+    tactician: TacticianPlan
+    critic: CriticReview
+
+
+def _get_client() -> genai.Client:
+    api_key = (
+        os.environ.get("GEMINI_API_KEY", "").strip()
+        or os.environ.get("GOOGLE_API_KEY", "").strip()
+    )
+    if api_key:
+        return genai.Client(api_key=api_key)
+    return genai.Client()
+
+
+def _image_to_jpeg_part(image_path: str) -> types.Part:
+    path = Path(image_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Image not found: {image_path}")
+    img = cv2.imread(str(path))
     if img is None:
-        raw_bytes = Path(image_path).read_bytes()
-        return types.Part.from_bytes(data=raw_bytes, mime_type="image/png")
-
-    h, w = img.shape[:2]
-    if w > max_width:
-        scale = max_width / float(w)
-        img = cv2.resize(img, (max_width, int(h * scale)), interpolation=cv2.INTER_AREA)
-
-    ok, encoded = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
+        raw_bytes = path.read_bytes()
+        return types.Part.from_bytes(data=raw_bytes, mime_type="image/jpeg")
+    ok, encoded = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
     if not ok:
-        return types.Part.from_bytes(data=Path(image_path).read_bytes(), mime_type="image/png")
-
+        raise RuntimeError(f"Failed to encode image: {image_path}")
     return types.Part.from_bytes(data=encoded.tobytes(), mime_type="image/jpeg")
+
+
+def _is_overload_error(exc: Exception) -> bool:
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    if code in (429, 500, 502, 503, 504):
+        return True
+    msg = str(exc).lower()
+    return any(
+        token in msg
+        for token in (
+            "503",
+            "429",
+            "unavailable",
+            "high demand",
+            "resource_exhausted",
+            "overloaded",
+            "temporarily",
+        )
+    )
 
 
 def _generate_with_fallback(
     client: genai.Client,
     contents: list,
-    schema: type[BaseModel],
-    models: List[str],
+    system_instruction: str,
+    response_schema: Type[T],
     agent_label: str,
-):
-    last_err = None
-    for model_name in models:
-        for attempt in range(2):
+    models: list[str] | None = None,
+    rounds: int = 4,
+) -> T:
+    model_pool = [m.strip() for m in (models or DEFAULT_MODELS) if m and m.strip()]
+    if not model_pool:
+        model_pool = list(DEFAULT_MODELS)
+
+    last_exc: Exception | None = None
+    start_offset = abs(hash(agent_label)) % len(model_pool)
+    backoffs = [1.5, 3.0, 5.0, 7.0]
+
+    for round_idx in range(rounds):
+        for step in range(len(model_pool)):
+            model_name = model_pool[(start_offset + round_idx + step) % len(model_pool)]
             try:
-                print(f"    -> Trying {model_name} (attempt {attempt + 1}/2) for {agent_label}...", flush=True)
                 resp = client.models.generate_content(
                     model=model_name,
                     contents=contents,
                     config=types.GenerateContentConfig(
+                        system_instruction=system_instruction,
                         response_mime_type="application/json",
-                        response_schema=schema,
+                        response_schema=response_schema,
+                        temperature=0.0,
+                        seed=42,
                     ),
                 )
-                return schema.model_validate_json(resp.text)
-            except ServerError as e:
-                last_err = e
-                print(f"    -> {model_name} returned {e.code}, retrying/switching...", flush=True)
-                if e.code == 503:
-                    time.sleep(1.0 * (attempt + 1))
-                    continue
-                break
-            except Exception as e:
-                last_err = e
-                print(f"    -> {model_name} error: {e}", flush=True)
-                break
-    raise RuntimeError(f"{agent_label} failed across models {models}: {last_err}") from last_err
+                if resp.text:
+                    return response_schema.model_validate_json(resp.text)
+                if getattr(resp, "parsed", None) is not None:
+                    return response_schema.model_validate(resp.parsed)
+                raise ValueError("Empty response from model")
+            except Exception as exc:
+                last_exc = exc
+                time.sleep(0.6)
+                continue
+
+        if round_idx < len(backoffs):
+            time.sleep(backoffs[round_idx])
+
+    if last_exc is not None and _is_overload_error(last_exc):
+        raise RuntimeError(f"{agent_label} is temporarily busy due to high demand. Please try again.")
+
+    raise RuntimeError(f"{agent_label} could not complete the request. Please try again.")
 
 
-def run_battle_war_room(
-    image_path: str,
-    models: List[str] | None = None,
-) -> dict:
-    if models is None:
-        models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
-
-    client = genai.Client()
+def run_battle_war_room(image_path: str) -> dict:
+    client = _get_client()
     image_part = _image_to_jpeg_part(image_path)
 
-    print("[2/4] Running Scout Agent...", flush=True)
     scout_data = _generate_with_fallback(
         client=client,
         contents=[
             image_part,
-            "You are the Scout Agent in a Clash of Clans AI War Room. Identify key high-value defenses "
-            "(Town Hall, Eagle Artillery, Scattershots, Inferno Towers, Air Defenses, Clan Castle) "
-            "and return normalized (0.0 to 1.0) coordinates.",
+            "Analyze this Clash of Clans village/base screenshot and return normalized coordinates (0.0 to 1.0) for key defenses/buildings.",
         ],
-        schema=ScoutReport,
-        models=models,
+        system_instruction=(
+            "You are Scout, a Clash of Clans base vision analyst. "
+            "Be deterministic and consistent across runs. "
+            "Identify Town Hall level, base archetype, and key defenses/buildings with normalized x, y, radius."
+        ),
+        response_schema=ScoutReport,
         agent_label="Scout Agent",
     )
 
-    print("[3/4] Running Battle Tactician Agent...", flush=True)
-    tactical_data = _generate_with_fallback(
+    tactician_data = _generate_with_fallback(
         client=client,
         contents=[
             image_part,
-            f"You are the Battle Tactician Agent. Using this Scout Report:\n{scout_data.model_dump_json()}\n"
-            "Design an optimal 3-star attack plan with funneling arrows, entry coordinates, spell placements, "
-            "and crisp live raid callouts.",
+            f"Scout report JSON:\n{scout_data.model_dump_json(indent=2)}\nCreate an attack plan with entry_arrows, spell_zones, and step_by_step_callouts.",
         ],
-        schema=TacticalPlan,
-        models=models,
+        system_instruction=(
+            "You are Battle Tactician for Clash of Clans. "
+            "Be deterministic and consistent across runs. "
+            "Provide a practical army composition, normalized entry_arrows, spell_zones (radius <= 0.35), and clear step-by-step callouts."
+        ),
+        response_schema=TacticianPlan,
         agent_label="Battle Tactician Agent",
     )
 
-    print("[4/4] Running Critic Agent...", flush=True)
     critic_data = _generate_with_fallback(
         client=client,
         contents=[
             image_part,
-            f"You are the Critic Agent. Audit this attack plan against the base image for hidden Tornado Traps, "
-            f"Seeking Air Mines, Air Sweeper angles, and troop funneling splits.\n"
-            f"Scout Report: {scout_data.model_dump_json()}\n"
-            f"Proposed Plan: {tactical_data.model_dump_json()}",
+            (
+                f"Scout report:\n{scout_data.model_dump_json(indent=2)}\n"
+                f"Proposed plan:\n{tactician_data.model_dump_json(indent=2)}\n"
+                "Critique trap risks, pathing issues, and give an approval verdict."
+            ),
         ],
-        schema=CriticReview,
-        models=models,
+        system_instruction=(
+            "You are Critic for Clash of Clans war planning. "
+            "Be deterministic and consistent across runs. "
+            "Evaluate trap risks, troop pathing/funneling flaws, and return approved, trap_warnings, pathing_fixes, and final_verdict."
+        ),
+        response_schema=CriticReview,
         agent_label="Critic Agent",
     )
 
-    return {
-        "scout": scout_data.model_dump(),
-        "tactician": tactical_data.model_dump(),
-        "critic": critic_data.model_dump(),
-    }
-
-
-if __name__ == "__main__":
-    from vision.capture import capture_screen
-
-    print("[1/4] Capturing screen...", flush=True)
-    frame = capture_screen()
-    print(f"      Saved frame: {frame}", flush=True)
-    result = run_battle_war_room(frame)
-    print(json.dumps(result, indent=2), flush=True)
+    result = WarRoomResult(
+        scout=scout_data,
+        tactician=tactician_data,
+        critic=critic_data,
+    )
+    return result.model_dump()
