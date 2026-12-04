@@ -1,9 +1,12 @@
-﻿import os
+﻿import json
+import os
 import time
+import urllib.request
 from pathlib import Path
-from typing import Type, TypeVar
+from typing import Literal, Type, TypeVar
 
 import cv2
+import numpy as np
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -14,61 +17,163 @@ load_dotenv()
 T = TypeVar("T", bound=BaseModel)
 
 DEFAULT_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
     "gemini-3.5-flash-lite",
 ]
 
+GITHUB_REPO_API = "https://api.github.com/repos/Sreesundar/clash-of-clans-data/git/trees/HEAD?recursive=1"
+GITHUB_RAW_BASE = "https://raw.githubusercontent.com/Sreesundar/clash-of-clans-data/HEAD/"
+
+FALLBACK_CATALOG = {
+    "town_halls": ["Town Hall"],
+    "defenses": [
+        "Cannon", "Archer Tower", "Mortar", "Air Defense", "Wizard Tower",
+        "Air Sweeper", "Hidden Tesla", "Bomb Tower", "X-Bow", "Inferno Tower",
+        "Eagle Artillery", "Scattershot", "Spell Tower", "Monolith",
+        "Ricochet Cannon", "Multi-Archer Tower", "Firespitter", "Builder Hut"
+    ],
+    "resources": [
+        "Gold Mine", "Elixir Collector", "Dark Elixir Drill",
+        "Gold Storage", "Elixir Storage", "Dark Elixir Storage"
+    ],
+    "army": [
+        "Army Camp", "Barracks", "Dark Barracks", "Spell Factory",
+        "Dark Spell Factory", "Laboratory", "Clan Castle", "Siege Workshop",
+        "Pet House", "Hero Hall", "Blacksmith"
+    ],
+    "heroes": [
+        "Barbarian King", "Archer Queen", "Grand Warden", "Royal Champion", "Minion Prince"
+    ],
+    "traps": [
+        "Bomb", "Spring Trap", "Giant Bomb", "Air Bomb", "Seeking Air Mine", "Skeleton Trap", "Giga Bomb"
+    ],
+    "walls_and_obstacles": [
+        "Wall", "Seasonal Tree / Christmas Tree", "Gem Box / Trunk / Bush / Rock"
+    ],
+}
+
+_CACHED_REMOTE_CATALOG: dict | None = None
+
+
+def _http_get_json(url: str, timeout: float = 4.0) -> dict | list | None:
+    headers = {"User-Agent": "SCOUT-VisionMapper/1.0"}
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", errors="ignore"))
+
+
+def _collect_strings(obj, out: list[str], depth: int = 0) -> None:
+    if depth > 5 or len(out) > 400:
+        return
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(k, str) and len(k) < 60 and not k.startswith("_"):
+                out.append(k)
+            _collect_strings(v, out, depth + 1)
+    elif isinstance(obj, list):
+        for item in obj[:120]:
+            _collect_strings(item, out, depth + 1)
+    elif isinstance(obj, str) and 2 <= len(obj) <= 50:
+        out.append(obj)
+
+
+def load_coc_repo_catalog() -> dict:
+    global _CACHED_REMOTE_CATALOG
+    if _CACHED_REMOTE_CATALOG is not None:
+        return _CACHED_REMOTE_CATALOG
+
+    catalog = {k: list(v) for k, v in FALLBACK_CATALOG.items()}
+    loaded_names: list[str] = []
+    source_used = "built-in-reference"
+
+    try:
+        tree_payload = _http_get_json(GITHUB_REPO_API, timeout=4.0)
+        if isinstance(tree_payload, dict) and isinstance(tree_payload.get("tree"), list):
+            json_paths = [
+                item["path"]
+                for item in tree_payload["tree"]
+                if isinstance(item, dict)
+                and item.get("type") == "blob"
+                and str(item.get("path", "")).endswith(".json")
+            ][:15]
+            for rel_path in json_paths:
+                try:
+                    raw_data = _http_get_json(GITHUB_RAW_BASE + rel_path, timeout=4.0)
+                    _collect_strings(raw_data, loaded_names)
+                except Exception:
+                    continue
+            if loaded_names:
+                source_used = "github:Sreesundar/clash-of-clans-data"
+    except Exception:
+        pass
+
+    known_all = set(
+        catalog["town_halls"] + catalog["defenses"] + catalog["resources"] + catalog["army"] + catalog["heroes"]
+    )
+    matched_extra: list[str] = []
+    for raw in loaded_names:
+        clean = raw.replace("_", " ").strip()
+        if any(k.lower() in clean.lower() or clean.lower() in k.lower() for k in known_all):
+            if clean not in matched_extra and len(matched_extra) < 60:
+                matched_extra.append(clean)
+
+    catalog["repo_matched_entities"] = matched_extra
+    catalog["catalog_source"] = source_used
+    _CACHED_REMOTE_CATALOG = catalog
+    return catalog
+
 
 class ThreatBuilding(BaseModel):
-    id: str = Field(..., description="Short identifier like t1, t2")
-    type: str = Field(..., description="Defense or key building name")
-    mode: str = Field(default="Standard", description="Mode if applicable, else Standard")
-    x: float = Field(..., ge=0.0, le=1.0, description="Normalized x coordinate (0.0 to 1.0)")
-    y: float = Field(..., ge=0.0, le=1.0, description="Normalized y coordinate (0.0 to 1.0)")
-    radius: float = Field(..., ge=0.01, le=2.0, description="Normalized radius")
-
-
-class ScoutReport(BaseModel):
-    town_hall_level: int = Field(..., description="Detected Town Hall level")
-    base_archetype: str = Field(..., description="Base layout archetype")
-    threats: list[ThreatBuilding] = Field(default_factory=list)
-    scout_summary: str = Field(..., description="Concise base summary")
-
-
-class EntryArrow(BaseModel):
-    label: str = Field(..., description="Push or funnel label")
-    start_x: float = Field(..., ge=0.0, le=1.0)
-    start_y: float = Field(..., ge=0.0, le=1.0)
-    end_x: float = Field(..., ge=0.0, le=1.0)
-    end_y: float = Field(..., ge=0.0, le=1.0)
-
-
-class SpellZone(BaseModel):
-    spell: str = Field(..., description="Spell name such as Rage, Heal, Freeze, Jump, Poison, Invisibility, Overgrowth")
+    id: str = Field(...)
+    type: str = Field(...)
+    mode: str = Field(default="Standard")
     x: float = Field(..., ge=0.0, le=1.0)
     y: float = Field(..., ge=0.0, le=1.0)
     radius: float = Field(..., ge=0.01, le=2.0)
 
 
-class TacticianPlan(BaseModel):
-    army_composition: str = Field(..., description="Recommended army composition")
-    entry_arrows: list[EntryArrow] = Field(default_factory=list)
-    spell_zones: list[SpellZone] = Field(default_factory=list)
-    step_by_step_callouts: list[str] = Field(default_factory=list)
+class VillageElement(BaseModel):
+    id: str = Field(...)
+    category: Literal[
+        "Town Hall", "Defense", "Resource", "Army", "Trap", "Hero", "Wall", "Obstacle", "HUD/UI", "Other"
+    ]
+    name: str = Field(...)
+    level_or_detail: str = Field(default="Visible")
+    count_estimate: int = Field(default=1, ge=1)
+    x: float = Field(..., ge=0.0, le=1.0)
+    y: float = Field(..., ge=0.0, le=1.0)
+    radius: float = Field(..., ge=0.01, le=2.0)
 
 
-class CriticReview(BaseModel):
-    approved: bool = Field(...)
-    trap_warnings: list[str] = Field(default_factory=list)
-    pathing_fixes: list[str] = Field(default_factory=list)
-    final_verdict: str = Field(...)
+class ScoutReport(BaseModel):
+    town_hall_level: int = Field(...)
+    base_archetype: str = Field(...)
+    threats: list[ThreatBuilding] = Field(default_factory=list)
+    scout_summary: str = Field(...)
 
 
-class WarRoomResult(BaseModel):
+class VillageStateSummary(BaseModel):
+    upgrade_readiness_notes: list[str] = Field(default_factory=list)
+    wall_and_defense_tier_note: str = Field(...)
+    visible_hud_or_timers: list[str] = Field(default_factory=list)
+
+
+class _VisionAnalysisPayload(BaseModel):
+    view_mode: Literal["own_village", "opponent_village"]
     scout: ScoutReport
-    tactician: TacticianPlan
-    critic: CriticReview
+    village_elements: list[VillageElement] = Field(default_factory=list)
+    village_state: VillageStateSummary
+
+
+class VillageVisionOutput(BaseModel):
+    view_mode: Literal["own_village", "opponent_village"]
+    catalog_source: str
+    total_mapped_elements: int = Field(..., ge=0)
+    village_elements: list[VillageElement] = Field(default_factory=list)
+    scout: ScoutReport
+    village_state: VillageStateSummary
 
 
 def _get_client() -> genai.Client:
@@ -81,40 +186,55 @@ def _get_client() -> genai.Client:
     return genai.Client()
 
 
-def _image_to_jpeg_part(image_path: str) -> types.Part:
-    path = Path(image_path)
-    if not path.exists():
-        raise FileNotFoundError(f"Image not found: {image_path}")
-    img = cv2.imread(str(path))
-    if img is None:
-        raw_bytes = path.read_bytes()
+def _image_to_jpeg_part_from_bytes(raw_bytes: bytes) -> types.Part:
+    arr = cv2.imdecode(np.frombuffer(raw_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if arr is None:
         return types.Part.from_bytes(data=raw_bytes, mime_type="image/jpeg")
-    ok, encoded = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
+    h, w = arr.shape[:2]
+    if max(h, w) > 1280:
+        scale = 1280.0 / float(max(h, w))
+        arr = cv2.resize(arr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    ok, encoded = cv2.imencode(".jpg", arr, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
     if not ok:
-        raise RuntimeError(f"Failed to encode image: {image_path}")
+        return types.Part.from_bytes(data=raw_bytes, mime_type="image/jpeg")
     return types.Part.from_bytes(data=encoded.tobytes(), mime_type="image/jpeg")
 
 
-def _is_overload_error(exc: Exception) -> bool:
-    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
-    if code in (429, 500, 502, 503, 504):
-        return True
-    msg = str(exc).lower()
-    return any(
-        token in msg
-        for token in (
-            "503",
-            "429",
-            "unavailable",
-            "high demand",
-            "resource_exhausted",
-            "overloaded",
-            "temporarily",
-        )
-    )
+def _build_config(system_instruction: str, response_schema: Type[T], model_name: str) -> types.GenerateContentConfig:
+    kwargs = {
+        "system_instruction": system_instruction,
+        "response_mime_type": "application/json",
+        "response_schema": response_schema,
+    }
+    if model_name.startswith("gemini-3"):
+        kwargs["thinking_config"] = types.ThinkingConfig(thinking_level=types.ThinkingLevel.MEDIUM)
+    return types.GenerateContentConfig(**kwargs)
 
 
-def _generate_with_fallback(
+def _discover_available_models(client: genai.Client) -> list[str]:
+    preferred = ["gemini-3.5-flash-lite"]
+    found: list[str] = []
+    try:
+        for m in client.models.list():
+            name = (getattr(m, "name", "") or "").replace("models/", "").strip()
+            if not name:
+                continue
+            actions = getattr(m, "supported_actions", None) or []
+            if actions and "generateContent" not in actions:
+                continue
+            if "flash" in name or "gemini" in name:
+                if name not in found:
+                    found.append(name)
+    except Exception:
+        pass
+    ordered = [x for x in found if "3.5-flash-lite" in x or "flash-lite" in x or "flash" in x]
+    for item in ordered[:4]:
+        if item not in preferred:
+            preferred.append(item)
+    return preferred
+
+
+def _generate_thorough(
     client: genai.Client,
     contents: list,
     system_instruction: str,
@@ -123,28 +243,24 @@ def _generate_with_fallback(
     models: list[str] | None = None,
     rounds: int = 4,
 ) -> T:
-    model_pool = [m.strip() for m in (models or DEFAULT_MODELS) if m and m.strip()]
-    if not model_pool:
-        model_pool = list(DEFAULT_MODELS)
+    base_pool = [m.strip() for m in (models or DEFAULT_MODELS) if m and m.strip()] or list(DEFAULT_MODELS)
+    discovered = _discover_available_models(client)
+    model_pool: list[str] = []
+    for m in base_pool + discovered:
+        if m not in model_pool:
+            model_pool.append(m)
 
+    errors: list[str] = []
     last_exc: Exception | None = None
-    start_offset = abs(hash(agent_label)) % len(model_pool)
-    backoffs = [1.5, 3.0, 5.0, 7.0]
+    backoffs = [2.0, 4.0, 6.0, 8.0]
 
     for round_idx in range(rounds):
-        for step in range(len(model_pool)):
-            model_name = model_pool[(start_offset + round_idx + step) % len(model_pool)]
+        for model_name in model_pool:
             try:
                 resp = client.models.generate_content(
                     model=model_name,
                     contents=contents,
-                    config=types.GenerateContentConfig(
-                        system_instruction=system_instruction,
-                        response_mime_type="application/json",
-                        response_schema=response_schema,
-                        temperature=0.0,
-                        seed=42,
-                    ),
+                    config=_build_config(system_instruction, response_schema, model_name),
                 )
                 if resp.text:
                     return response_schema.model_validate_json(resp.text)
@@ -153,74 +269,102 @@ def _generate_with_fallback(
                 raise ValueError("Empty response from model")
             except Exception as exc:
                 last_exc = exc
-                time.sleep(0.6)
-                continue
-
+                msg = str(exc)
+                if "404" in msg and model_name in model_pool and len(model_pool) > 1:
+                    model_pool.remove(model_name)
+                errors.append(f"{model_name} (try {round_idx + 1}): {type(exc).__name__}: {exc}")
         if round_idx < len(backoffs):
             time.sleep(backoffs[round_idx])
 
-    if last_exc is not None and _is_overload_error(last_exc):
-        raise RuntimeError(f"{agent_label} is temporarily busy due to high demand. Please try again.")
-
-    raise RuntimeError(f"{agent_label} could not complete the request. Please try again.")
+    detail = " | ".join(errors[-3:]) if errors else "unknown error"
+    raise RuntimeError(f"{agent_label} failed across models -> {detail}") from last_exc
 
 
-def run_battle_war_room(image_path: str) -> dict:
+def run_battle_war_room_bytes(image_bytes: bytes) -> dict:
     client = _get_client()
-    image_part = _image_to_jpeg_part(image_path)
+    image_part = _image_to_jpeg_part_from_bytes(image_bytes)
+    catalog = load_coc_repo_catalog()
 
-    scout_data = _generate_with_fallback(
-        client=client,
-        contents=[
-            image_part,
-            "Analyze this Clash of Clans village/base screenshot and return normalized coordinates (0.0 to 1.0) for key defenses/buildings.",
-        ],
-        system_instruction=(
-            "You are Scout, a Clash of Clans base vision analyst. "
-            "Be deterministic and consistent across runs. "
-            "Identify Town Hall level, base archetype, and key defenses/buildings with normalized x, y, radius."
-        ),
-        response_schema=ScoutReport,
-        agent_label="Scout Agent",
+    catalog_summary = json.dumps(
+        {
+            "town_halls": catalog["town_halls"],
+            "defenses": catalog["defenses"],
+            "resources": catalog["resources"],
+            "army": catalog["army"],
+            "heroes": catalog["heroes"],
+            "traps": catalog["traps"],
+            "walls_and_obstacles": catalog["walls_and_obstacles"],
+        }
     )
 
-    tactician_data = _generate_with_fallback(
-        client=client,
-        contents=[
-            image_part,
-            f"Scout report JSON:\n{scout_data.model_dump_json(indent=2)}\nCreate an attack plan with entry_arrows, spell_zones, and step_by_step_callouts.",
-        ],
-        system_instruction=(
-            "You are Battle Tactician for Clash of Clans. "
-            "Be deterministic and consistent across runs. "
-            "Provide a practical army composition, normalized entry_arrows, spell_zones (radius <= 0.35), and clear step-by-step callouts."
-        ),
-        response_schema=TacticianPlan,
-        agent_label="Battle Tactician Agent",
-    )
-
-    critic_data = _generate_with_fallback(
+    core_payload = _generate_thorough(
         client=client,
         contents=[
             image_part,
             (
-                f"Scout report:\n{scout_data.model_dump_json(indent=2)}\n"
-                f"Proposed plan:\n{tactician_data.model_dump_json(indent=2)}\n"
-                "Critique trap risks, pathing issues, and give an approval verdict."
+                f"Reference catalog: {catalog_summary}\n"
+                "Pass 1 - Full core, defenses, and HUD inspection: "
+                "Return view_mode ('own_village' or 'opponent_village'), scout report (town_hall_level, base_archetype, "
+                "every visible defensive threat with exact catalog type, mode, x, y, radius, scout_summary), "
+                "village_elements (Town Hall, every individual visible Defense, Clan Castle, and visible HUD/UI items), "
+                "and village_state. Set (x, y) directly on the center of each visible item and keep radius tight (0.015..0.05) around the item itself."
             ),
         ],
-        system_instruction=(
-            "You are Critic for Clash of Clans war planning. "
-            "Be deterministic and consistent across runs. "
-            "Evaluate trap risks, troop pathing/funneling flaws, and return approved, trap_warnings, pathing_fixes, and final_verdict."
-        ),
-        response_schema=CriticReview,
-        agent_label="Critic Agent",
+        system_instruction="Locate every visible Town Hall, defense, Clan Castle, and HUD element accurately on its exact center (x, y) with tight radius.",
+        response_schema=_VisionAnalysisPayload,
+        agent_label="Scout Core & Defenses",
     )
 
-    result = WarRoomResult(
-        scout=scout_data,
-        tactician=tactician_data,
-        critic=critic_data,
+    class _PerimeterPayload(BaseModel):
+        extra_elements: list[VillageElement] = Field(default_factory=list)
+
+    perim_payload = _generate_thorough(
+        client=client,
+        contents=[
+            image_part,
+            (
+                f"Reference catalog: {catalog_summary}\n"
+                f"Detected TH level: {core_payload.scout.town_hall_level}\n"
+                "Pass 2 - Exhaustive sweep of EVERY remaining element across the entire screenshot (top, bottom, left, right, corners, outer grass): "
+                "List EVERY visible Resource building (each Gold Mine, Elixir Collector, Gold Storage, Elixir Storage, Dark Elixir drill/storage), "
+                "Army structure (Army Camps, Barracks, Dark Barracks, Spell Factory, Laboratory, Pet House, Hero Hall, Blacksmith), "
+                "Heroes/Altars, Wall segments/clusters across different sides (realistic local count_estimate), Traps if visible, "
+                "Obstacles (trees, trunks, bushes, stones, gems), and any remaining HUD/UI elements. "
+                "Place (x, y) directly inside each element/cluster and keep radius tight (0.015..0.06)."
+            ),
+        ],
+        system_instruction="Exhaustively map every remaining visible resource, army structure, hero, wall segment, trap, obstacle, and HUD element with center coordinates (x, y) inside each item.",
+        response_schema=_PerimeterPayload,
+        agent_label="Village Perimeter & Resources Mapper",
+    )
+
+    merged: list[VillageElement] = []
+    seen_ids: set[str] = set()
+
+    for idx_el, el in enumerate(list(core_payload.village_elements) + list(perim_payload.extra_elements), start=1):
+        el.x = max(0.02, min(0.98, float(el.x)))
+        el.y = max(0.02, min(0.98, float(el.y)))
+        el.radius = max(0.012, min(0.08, float(el.radius)))
+        clean_id = (el.id or f"el_{idx_el}").strip()
+        if clean_id in seen_ids:
+            clean_id = f"{clean_id}_{idx_el}"
+        seen_ids.add(clean_id)
+        el.id = clean_id
+        merged.append(el)
+
+    result = VillageVisionOutput(
+        view_mode=core_payload.view_mode,
+        catalog_source=catalog["catalog_source"],
+        total_mapped_elements=len(merged),
+        village_elements=merged,
+        scout=core_payload.scout,
+        village_state=core_payload.village_state,
     )
     return result.model_dump()
+
+
+def run_battle_war_room(image_path: str) -> dict:
+    path = Path(image_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Image not found: {image_path}")
+    return run_battle_war_room_bytes(path.read_bytes())

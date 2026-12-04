@@ -12,30 +12,18 @@ from vision.war_room_agents import run_battle_war_room
 
 TARGET_IMAGE = Path("vision/captures/test.jpg")
 
-DEFENSE_PALETTE = [
-    ("circle", (60, 70, 255)),
-    ("square", (40, 140, 255)),
-    ("diamond", (255, 70, 180)),
-    ("triangle", (0, 200, 255)),
-    ("cross", (255, 110, 90)),
-    ("star", (90, 230, 255)),
-]
-
-SPELL_STYLES = {
-    "Rage": ("circle", (255, 0, 220)),
-    "Heal": ("square", (0, 230, 255)),
-    "Freeze": ("diamond", (255, 210, 40)),
-    "Jump": ("triangle", (60, 255, 120)),
-    "Poison": ("cross", (190, 80, 255)),
-    "Invisibility": ("star", (255, 255, 255)),
-    "Overgrowth": ("circle", (100, 240, 100)),
+ELEMENT_PALETTE = {
+    "Town Hall": ("diamond", (0, 215, 255)),
+    "Defense": ("circle", (60, 70, 255)),
+    "Resource": ("square", (50, 220, 120)),
+    "Army": ("triangle", (255, 160, 40)),
+    "Trap": ("cross", (180, 90, 255)),
+    "Hero": ("star", (90, 240, 255)),
+    "Wall": ("square", (190, 195, 205)),
+    "Obstacle": ("circle", (120, 190, 90)),
+    "HUD/UI": ("circle", (220, 220, 220)),
+    "Other": ("circle", (170, 170, 255)),
 }
-
-ARROW_PALETTE = [
-    (60, 255, 110),
-    (255, 220, 50),
-    (120, 255, 220),
-]
 
 
 def _check_keys_quietly() -> None:
@@ -64,14 +52,31 @@ def _draw_shape_marker(
     radius: int,
     color: tuple[int, int, int],
     thickness: int = 2,
+    filled_tint: bool = False,
 ) -> None:
+    r = max(5, int(radius))
+    if filled_tint:
+        overlay = canvas.copy()
+        if shape == "square":
+            pts = np.array([[cx - r, cy - r], [cx + r, cy - r], [cx + r, cy + r], [cx - r, cy + r]], dtype=np.int32)
+            cv2.fillPoly(overlay, [pts], color)
+        elif shape == "diamond":
+            pts = np.array([[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]], dtype=np.int32)
+            cv2.fillPoly(overlay, [pts], color)
+        elif shape == "triangle":
+            pts = np.array([[cx, cy - r], [cx + r, cy + r], [cx - r, cy + r]], dtype=np.int32)
+            cv2.fillPoly(overlay, [pts], color)
+        else:
+            cv2.circle(overlay, (cx, cy), r, color, -1, cv2.LINE_AA)
+        cv2.addWeighted(overlay, 0.25, canvas, 0.75, 0, canvas)
+
     if shape == "square":
         pts = np.array(
             [
-                [cx - radius, cy - radius],
-                [cx + radius, cy - radius],
-                [cx + radius, cy + radius],
-                [cx - radius, cy + radius],
+                [cx - r, cy - r],
+                [cx + r, cy - r],
+                [cx + r, cy + r],
+                [cx - r, cy + r],
             ],
             dtype=np.int32,
         )
@@ -79,10 +84,10 @@ def _draw_shape_marker(
     elif shape == "diamond":
         pts = np.array(
             [
-                [cx, cy - radius],
-                [cx + radius, cy],
-                [cx, cy + radius],
-                [cx - radius, cy],
+                [cx, cy - r],
+                [cx + r, cy],
+                [cx, cy + r],
+                [cx - r, cy],
             ],
             dtype=np.int32,
         )
@@ -90,28 +95,28 @@ def _draw_shape_marker(
     elif shape == "triangle":
         pts = np.array(
             [
-                [cx, cy - radius],
-                [cx + radius, cy + radius],
-                [cx - radius, cy + radius],
+                [cx, cy - r],
+                [cx + r, cy + r],
+                [cx - r, cy + r],
             ],
             dtype=np.int32,
         )
         cv2.polylines(canvas, [pts], isClosed=True, color=color, thickness=thickness, lineType=cv2.LINE_AA)
     elif shape == "cross":
-        cv2.line(canvas, (cx - radius, cy - radius), (cx + radius, cy + radius), color, thickness + 1, cv2.LINE_AA)
-        cv2.line(canvas, (cx - radius, cy + radius), (cx + radius, cy - radius), color, thickness + 1, cv2.LINE_AA)
-        cv2.circle(canvas, (cx, cy), max(6, radius // 2), color, 1, cv2.LINE_AA)
+        cv2.line(canvas, (cx - r, cy - r), (cx + r, cy + r), color, thickness + 1, cv2.LINE_AA)
+        cv2.line(canvas, (cx - r, cy + r), (cx + r, cy - r), color, thickness + 1, cv2.LINE_AA)
+        cv2.circle(canvas, (cx, cy), max(4, r // 2), color, 1, cv2.LINE_AA)
     elif shape == "star":
         pts = []
         for i in range(10):
             angle = -np.pi / 2 + i * (np.pi / 5)
-            r = radius if i % 2 == 0 else max(5, radius // 2)
-            pts.append([int(cx + r * np.cos(angle)), int(cy + r * np.sin(angle))])
+            rad = r if i % 2 == 0 else max(4, r // 2)
+            pts.append([int(cx + rad * np.cos(angle)), int(cy + rad * np.sin(angle))])
         cv2.polylines(canvas, [np.array(pts, dtype=np.int32)], isClosed=True, color=color, thickness=thickness, lineType=cv2.LINE_AA)
     else:
-        cv2.circle(canvas, (cx, cy), radius, color, thickness, cv2.LINE_AA)
+        cv2.circle(canvas, (cx, cy), r, color, thickness, cv2.LINE_AA)
 
-    cv2.circle(canvas, (cx, cy), 3, color, -1, cv2.LINE_AA)
+    cv2.circle(canvas, (cx, cy), 2, color, -1, cv2.LINE_AA)
 
 
 def _validate_base_or_village_image(image_path: Path, scout_data: dict) -> tuple[bool, str]:
@@ -161,48 +166,47 @@ def render_war_room_overlay(image_path: str, plan: dict, output_path: str | None
     base_dim = min(w, h)
     legend_entries: list[tuple[str, str, tuple[int, int, int], str]] = []
 
+    for idx, elem in enumerate(plan.get("village_elements", [])[:45]):
+        cat = elem.get("category", "Other")
+        shape, color = ELEMENT_PALETTE.get(cat, ("circle", (180, 180, 255)))
+        cx = max(8, min(w - 8, int(elem["x"] * w)))
+        cy = max(8, min(h - 8, int(elem["y"] * h)))
+        # Keep marker sized tightly inside the element footprint instead of spilling outside
+        r = max(6, min(int(elem["radius"] * base_dim * 0.55), int(0.045 * base_dim)))
+        _draw_shape_marker(img, shape, cx, cy, r, color, thickness=2, filled_tint=True)
+        tag = f"E{idx + 1}"
+        cv2.putText(
+            img,
+            tag,
+            (min(w - 36, cx + 4), max(12, cy - 4)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.36,
+            color,
+            1,
+            cv2.LINE_AA,
+        )
+        cnt_txt = f" x{elem['count_estimate']}" if elem.get("count_estimate", 1) > 1 else ""
+        legend_entries.append((tag, shape, color, f"{elem['name']}{cnt_txt}"))
+
     for idx, threat in enumerate(plan.get("scout", {}).get("threats", [])):
-        shape, color = DEFENSE_PALETTE[idx % len(DEFENSE_PALETTE)]
-        cx = int(threat["x"] * w)
-        cy = int(threat["y"] * h)
-        r = max(14, min(int(threat["radius"] * base_dim), int(0.35 * base_dim)))
-        _draw_shape_marker(img, shape, cx, cy, r, color, thickness=2)
-
+        cx = max(8, min(w - 8, int(threat["x"] * w)))
+        cy = max(8, min(h - 8, int(threat["y"] * h)))
+        r = max(7, min(int(threat["radius"] * base_dim * 0.55), int(0.05 * base_dim)))
+        _draw_shape_marker(img, "circle", cx, cy, r, (40, 60, 255), thickness=2, filled_tint=False)
         mode_str = f" ({threat['mode']})" if threat.get("mode") and threat["mode"] != "Standard" else ""
-        legend_entries.append((f"D{idx + 1}", shape, color, f"{threat['type']}{mode_str}"))
-
-    for idx, spell in enumerate(plan.get("tactician", {}).get("spell_zones", [])):
-        spell_name = spell["spell"]
-        shape, color = SPELL_STYLES.get(spell_name, ("circle", (255, 255, 0)))
-        sx = int(spell["x"] * w)
-        sy = int(spell["y"] * h)
-        sr = max(12, min(int(spell["radius"] * base_dim), int(0.35 * base_dim)))
-        _draw_shape_marker(img, shape, sx, sy, sr, color, thickness=2)
-        legend_entries.append((f"S{idx + 1}", shape, color, f"{spell_name} Spell"))
-
-    for idx, arrow in enumerate(plan.get("tactician", {}).get("entry_arrows", [])):
-        color = ARROW_PALETTE[idx % len(ARROW_PALETTE)]
-        x1 = int(arrow["start_x"] * w)
-        y1 = int(arrow["start_y"] * h)
-        x2 = int(arrow["end_x"] * w)
-        y2 = int(arrow["end_y"] * h)
-        cv2.arrowedLine(img, (x1, y1), (x2, y2), color, 3, cv2.LINE_AA, tipLength=0.22)
-        cv2.circle(img, (x1, y1), 6, color, -1, cv2.LINE_AA)
-        legend_entries.append((f"A{idx + 1}", "arrow", color, arrow["label"]))
+        legend_entries.append((f"T{idx + 1}", "circle", (40, 60, 255), f"{threat['type']}{mode_str}"))
 
     scout = plan.get("scout", {})
-    tactician = plan.get("tactician", {})
-    critic = plan.get("critic", {})
-
+    v_state = plan.get("village_state", {})
+    view_mode = plan.get("view_mode", "village")
     th_lvl = scout.get("town_hall_level", "?")
     archetype = scout.get("base_archetype", "Unknown Base")
-    army = tactician.get("army_composition", "")
-    verdict = "APPROVED" if critic.get("approved") else "NEEDS ADJUSTMENT"
+    total_el = plan.get("total_mapped_elements", len(plan.get("village_elements", [])))
 
     cols = 3
     rows = max(1, (len(legend_entries) + cols - 1) // cols)
-    header_h = 76
-    row_h = 34
+    header_h = 74
+    row_h = 28
     footer_h = 44
     panel_h = header_h + rows * row_h + footer_h
 
@@ -211,18 +215,19 @@ def render_war_room_overlay(image_path: str, plan: dict, output_path: str | None
 
     cv2.putText(
         panel,
-        f"S.C.O.U.T. LEGEND  |  TH{th_lvl} - {archetype}  |  Critic: {verdict}",
+        f"S.C.O.U.T. FULL VISION MAP [{view_mode}] | TH{th_lvl} - {archetype} | Elements: {total_el}",
         (20, 32),
         cv2.FONT_HERSHEY_SIMPLEX,
-        0.65,
+        0.62,
         (240, 244, 250),
         2,
         cv2.LINE_AA,
     )
-    if army:
+    tier_note = v_state.get("wall_and_defense_tier_note", "")
+    if tier_note:
         cv2.putText(
             panel,
-            f"Army: {army[:135]}",
+            f"State: {tier_note[:125]}",
             (20, 58),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.48,
@@ -236,25 +241,21 @@ def render_war_room_overlay(image_path: str, plan: dict, output_path: str | None
         r_idx = idx // cols
         c_idx = idx % cols
         cell_x = 20 + c_idx * col_w
-        cell_y = header_h + r_idx * row_h + 16
+        cell_y = header_h + r_idx * row_h + 15
 
-        if shape == "arrow":
-            cv2.arrowedLine(panel, (cell_x, cell_y), (cell_x + 22, cell_y), color, 2, cv2.LINE_AA, tipLength=0.35)
-        else:
-            _draw_shape_marker(panel, shape, cell_x + 11, cell_y, 8, color, thickness=2)
-
+        _draw_shape_marker(panel, shape, cell_x + 11, cell_y, 7, color, thickness=2, filled_tint=False)
         cv2.putText(
             panel,
-            f"[{tag}] {desc}",
+            f"[{tag}] {desc[:38]}",
             (cell_x + 30, cell_y + 5),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.50,
+            0.47,
             (235, 240, 248),
             1,
             cv2.LINE_AA,
         )
 
-    summary_line = f"Summary: {scout.get('scout_summary', '')[:145]}"
+    summary_line = f"Scout Summary: {scout.get('scout_summary', '')[:145]}"
     cv2.putText(
         panel,
         summary_line,
