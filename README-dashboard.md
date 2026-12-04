@@ -29,14 +29,15 @@ Open http://localhost:8501.
 - **AI Dispatches** — recommendation priorities, evidence and confidence when supplied by an agent.
 - **Battle Map** — enemy-base image preview and integration slot for the Computer Vision team's interface.
 
-## Font setup
+## Typography
 
-The UI prefers Supercell Magic for display headings and CC Back Beat for compact body text when locally supplied. Copy authorized/licensed font files to:
+S.C.O.U.T. uses a game-inspired open-font stack:
 
-- `assets/fonts/SupercellMagic.ttf`
-- `assets/fonts/CCBackBeat.ttf`
+- **Lilita One** for bold, characterful headings and item names.
+- **Nunito Sans** for readable interface text, labels and controls.
+- **Barlow Condensed** for resource totals, levels and countdowns.
 
-The font files are deliberately not included in Git. Without them, the app uses visually similar fallback fonts.
+The browser loads these fonts from Google Fonts. An internet connection is needed for the custom typefaces; sensible system-font fallbacks remain in place.
 
 ## Data integrity
 
