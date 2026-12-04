@@ -18,6 +18,8 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent
 STATE_FILE = ROOT / "data" / "village_state.json"
 ASSET_DIR = ROOT / "assets"
+FONT_DIR = ASSET_DIR / "fonts"
+CODEX_PATH = ASSET_DIR / "game_codex.json"
 
 st.set_page_config(
     page_title="S.C.O.U.T. | Kingdom Command",
@@ -52,7 +54,7 @@ def load_state() -> dict[str, Any]:
 
 
 @st.cache_data(show_spinner=False)
-def image_data_uri(relative_path: str) -> str | None:
+def image_data_uri(relative_path: str, modified_ns: int = 0) -> str | None:
     path = ASSET_DIR / relative_path
     if not path.is_file():
         return None
@@ -62,13 +64,79 @@ def image_data_uri(relative_path: str) -> str | None:
 
 
 def image_html(relative_path: str, alt: str, css_class: str = "asset-img", fallback: str = "IMAGE NOT INSTALLED") -> str:
-    uri = image_data_uri(relative_path)
+    path = ASSET_DIR / relative_path if relative_path else None
+    modified_ns = path.stat().st_mtime_ns if path and path.is_file() else 0
+    uri = image_data_uri(relative_path, modified_ns) if relative_path else None
     if uri:
         return f'<img class="{esc(css_class)}" src="{uri}" alt="{esc(alt)}" loading="lazy">'
     return (
         f'<div class="asset-fallback {esc(css_class)}">'
         f'<span>{esc(alt[:1].upper())}</span><small>{esc(fallback)}</small></div>'
     )
+
+
+def local_font_css() -> str:
+    """Load user-supplied, locally licensed fonts without committing font binaries."""
+    rules = []
+    for family, filename in (
+        ("Supercell Magic", "SupercellMagic.ttf"),
+        ("CC Back Beat", "CCBackBeat.ttf"),
+    ):
+        path = FONT_DIR / filename
+        if path.is_file():
+            encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+            rules.append(
+                f"@font-face{{font-family:'{family}';src:url(data:font/ttf;base64,{encoded}) format('truetype');font-display:swap;}}"
+            )
+    return "<style>" + "".join(rules) + "</style>" if rules else ""
+
+
+def load_game_codex() -> dict[str, Any] | None:
+    if not CODEX_PATH.is_file():
+        return None
+    try:
+        with CODEX_PATH.open("r", encoding="utf-8") as handle:
+            value = json.load(handle)
+        return value if isinstance(value, dict) and isinstance(value.get("items"), list) else None
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def codex_stat_label(key: str, value: Any) -> tuple[str, str]:
+    labels = {
+        "dps": "DPS",
+        "hitpoints": "HITPOINTS",
+        "damage": "DAMAGE",
+        "required_townhall": "TOWN HALL",
+        "upgrade_cost": "UPGRADE COST",
+        "upgrade_time": "UPGRADE TIME",
+    }
+    if key == "upgrade_time" and isinstance(value, (int, float)):
+        hours = int(value) // 3600
+        days, hours = divmod(hours, 24)
+        value = f"{days}d {hours}h" if days else f"{hours}h"
+    elif key == "upgrade_cost" and isinstance(value, dict):
+        value = " · ".join(f"{k.replace('_', ' ').title()} {v}" for k, v in value.items())
+    return labels.get(key, key.replace("_", " ").upper()), str(value)
+
+
+def render_codex_item_card(item: dict[str, Any], index: int) -> None:
+    name = str(item.get("name", "Unknown item"))
+    image = image_html(item.get("image") or "", name, "codex-card-image", "NO MATCHING ART")
+    level = item.get("max_level")
+    meta = item.get("rarity") or item.get("building") or item.get("village") or item.get("group")
+    st.markdown(
+        f'<div class="codex-item-card"><div class="codex-item-art">{image}</div>'
+        f'<div class="codex-item-name">{esc(name)}</div>'
+        f'<div class="codex-item-meta">{esc(meta or item.get("group", "REFERENCE ITEM"))}</div>'
+        f'<div class="codex-item-bottom">{pill(f"MAX LVL {level}" if level else "REFERENCE", "medium" if level else "neutral")}'
+        f'{pill("ART READY" if item.get("image_available") else "TEXT FALLBACK", "good" if item.get("image_available") else "neutral")}</div></div>',
+        unsafe_allow_html=True,
+    )
+    if st.button("INSPECT", key=f"codex_inspect_{item.get('id', index)}", use_container_width=True):
+        st.session_state["codex_selected_id"] = str(item.get("id", ""))
+
+
 
 
 def num(value: Any) -> str:
@@ -192,10 +260,14 @@ def find_hero(name: str, heroes: list[dict[str, Any]]) -> dict[str, Any] | None:
 
 
 HERO_ASSETS = {
-    "Barbarian King": "heroes/barbarian_king.png",
-    "Archer Queen": "heroes/archer_queen.png",
-    "Grand Warden": "heroes/grand_warden.png",
-    "Royal Champion": "heroes/royal_champion.png",
+    "Barbarian King": "game/heroes/barbarian_king.webp",
+    "Archer Queen": "game/heroes/archer_queen.webp",
+    "Grand Warden": "game/heroes/grand_warden.webp",
+    "Royal Champion": "game/heroes/royal_champion.webp",
+    "Minion Prince": "game/heroes/minion_prince.webp",
+    "Dragon Duke": "game/heroes/dragon_duke.webp",
+    "Battle Machine": "game/heroes/battle_machine.webp",
+    "Battle Copter": "game/heroes/battle_copter.webp",
 }
 HERO_ORDER = ["Barbarian King", "Archer Queen", "Grand Warden", "Royal Champion"]
 
@@ -247,12 +319,14 @@ def equipment_card(name: str, path: str, hero_name: str, reference: bool = True)
 # Theme and visual language
 # ---------------------------------------------------------------------------
 
+st.markdown(local_font_css(), unsafe_allow_html=True)
+
 st.markdown(
     """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap');
     :root{--forest:#172b20;--forest2:#243e2b;--wood:#48301f;--wood2:#2e2018;--gold:#f7c84b;--gold2:#b97a20;--elixir:#bd6be7;--dark:#8797bd;--red:#e34c3d;--green:#65d47b;--ivory:#fff4de;--muted:#c7b696;--line:rgba(247,200,75,.25)}
-    html,body,[class*="css"]{font-family:Inter,Arial,sans-serif}
+    html,body,[class*="css"]{font-family:'CC Back Beat','Nunito',Inter,Arial,sans-serif}
     .stApp{color:var(--ivory);background:radial-gradient(ellipse at 55% -5%,rgba(82,141,81,.3),transparent 35%),radial-gradient(ellipse at 5% 30%,rgba(121,77,41,.16),transparent 30%),linear-gradient(180deg,#1c3022 0%,#172319 42%,#171a17 100%)}
     [data-testid="stHeader"]{background:transparent}[data-testid="stToolbar"]{right:1rem}
     .block-container{max-width:1660px;padding:1rem 2rem 2.5rem}
@@ -366,7 +440,7 @@ PAGES = [
     "🦸  Hero Hall",
     "⚒️  Upgrade Forge",
     "⚔️  War Planner",
-    "✨  Spell & Gear Codex",
+    "🧩  Game Codex",
     "🧠  AI Dispatches",
     "🗺️  Battle Map",
 ]
