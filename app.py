@@ -879,7 +879,7 @@ elif page == PAGES[4]:
                 f'<div class="conflict-copy">{esc(reason)}</div></div>',
                 unsafe_allow_html=True,
             )
-    st.markdown('<div class="game-panel ai"><div class="panel-tag">CHIEF'S AUTHORITY</div><div class="panel-title">S.C.O.U.T. advises. You command.</div><div class="panel-copy">Alternative schedules can be recommended after the player confirms their war window. No upgrade is ever started, cancelled or changed automatically.</div></div>', unsafe_allow_html=True)
+    st.markdown("""<div class="game-panel ai"><div class="panel-tag">CHIEF'S AUTHORITY</div><div class="panel-title">S.C.O.U.T. advises. You command.</div><div class="panel-copy">Alternative schedules can be recommended after the player confirms their war window. No upgrade is ever started, cancelled or changed automatically.</div></div>""", unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
