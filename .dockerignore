@@ -1,0 +1,7 @@
+﻿.venv
+__pycache__
+*.pyc
+.env
+vision/.venv
+vision/.env
+vision/__pycache__
