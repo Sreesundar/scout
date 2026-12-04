@@ -1429,15 +1429,10 @@ else:
                     "saved_at": datetime.now().astimezone().isoformat(),
                 }
         with clear_col:
-            if st.button("CLEAR DRAFT", key="clear_attack_draft", use_container_width=True):
-                for troop_name, _ in TROOP_ASSETS:
-                    troop_key = f"attack_troop_{troop_name.lower().replace(' ', '_').replace('.', '')}"
-                    st.session_state[troop_key] = 0
-                for idx, _ in enumerate(SPELL_ASSETS):
-                    st.session_state[f"attack_spell_{idx}"] = False
-                st.session_state["attack_hero_selection"] = []
+            if st.button("CLEAR SAVED DRAFT", key="clear_attack_draft", use_container_width=True):
+                # Clear only the saved summary. Widget values remain editable in place;
+                # changing widget-bound keys after rendering them raises Streamlit errors.
                 st.session_state["attack_draft"] = None
-                st.rerun()
 
         saved_draft = st.session_state.get("attack_draft")
         if saved_draft:
