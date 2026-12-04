@@ -3,9 +3,11 @@ name: Build S.C.O.U.T. Game Codex
 on:
   push:
     branches:
+      - dashboard-village
       - feature/dashboard-village
     paths:
       - ".github/workflows/build-game-codex.yml"
+      - "app.py"
       - "scripts/sync_game_codex.py"
   workflow_dispatch:
 
@@ -29,7 +31,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Download game reference data and images
+      - name: Check Python syntax
+        run: python -m py_compile app.py scripts/sync_game_codex.py
+
+      - name: Download game reference data, images and scenery
         run: python scripts/sync_game_codex.py
 
       - name: Validate generated catalogue
@@ -47,6 +52,9 @@ jobs:
           print(f"Catalogue entries: {len(items)}")
           print(f"Confirmed local images: {images}")
           print(f"Entries without an image: {len(items) - images}")
+          scenery = list(Path("assets/game/sceneries").glob("*.webp"))
+          print(f"Local scenery environments: {len(scenery)}")
+          assert len(scenery) >= 4, "Too few scenery environments installed"
           PY
 
       - name: Upload local game codex
