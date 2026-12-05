@@ -82,3 +82,7 @@ ruff check . && pytest --cov
 
 Fan-made project, not endorsed by Supercell. See `ASSET_SOURCES.md` and
 [Supercell's Fan Content Policy](https://supercell.com/en/fan-content-policy/).
+## End-to-end flow
+1. **Village & Upgrade Loop:** `data/village_state.json` -> `agents/upgrade_economy.py` (`plan_upgrades`) -> `agents/chief_reviewer.py` (`verify_schedule`) -> `app.py` (Strategy Lab & War Planner).
+2. **Battle War Room Loop:** Base screenshot + `PlayerArmy` -> `vision/scout_analyzer.py` -> `orchestration/engine.py` (`ScoutOrchestrator`) running `BattleTactician` -> `Critic` -> `ChiefReviewer` -> `app.py` (Attack tab with threat overlay, objections, and final verdict).
+3. **Human-in-the-loop boundary:** All outputs are advisory-only; no game client input or automated actions are performed.

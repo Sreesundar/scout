@@ -520,71 +520,6 @@ st.markdown(
     a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible,label:focus-within{outline:3px solid #ffe66f!important;outline-offset:2px!important}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
-    /* SCOUT fantasy-game design system */
-    .room-banner{position:relative;isolation:isolate;overflow:hidden;min-height:178px;margin:4px 0 14px;border:2px solid rgba(255,214,112,.55);border-radius:18px;background:#263d2b;box-shadow:0 14px 28px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.18)}
-    .room-banner-art{position:absolute;inset:0;z-index:-3;background:linear-gradient(110deg,#354e30,#1c2c20)}
-    .room-banner-image{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center 43%;filter:saturate(1.16) contrast(1.04) brightness(.78);transform:scale(1.015)}
-    .room-banner-shade{position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,rgba(13,25,16,.94) 0%,rgba(15,28,17,.79) 42%,rgba(15,25,17,.12) 100%),linear-gradient(0deg,rgba(10,17,11,.35),transparent 65%)}
-    .room-banner-copy{position:relative;z-index:2;padding:25px 28px;max-width:760px}
-    .room-banner-eyebrow{font:900 .62rem 'Nunito Sans',sans-serif;letter-spacing:.19em;color:#ffe08b;text-transform:uppercase;margin-bottom:7px}
-    .room-banner-title{font:400 clamp(1.65rem,3vw,2.7rem) 'Lilita One',sans-serif;line-height:.98;letter-spacing:.025em;color:#fff4d9;text-shadow:0 3px 12px rgba(0,0,0,.55)}
-    .room-banner-description{font:700 .78rem 'Nunito Sans',sans-serif;color:#f0dfbf;margin-top:10px;max-width:570px;line-height:1.5;text-shadow:0 2px 6px rgba(0,0,0,.65)}
-    .room-banner-mark{position:absolute;right:17px;bottom:13px;z-index:2;padding:7px 10px;border:1px solid rgba(255,224,140,.48);border-radius:8px;background:rgba(22,28,18,.54);color:#ffe49a;font:900 .55rem 'Nunito Sans',sans-serif;letter-spacing:.13em}
-    .room-banner-mark span{display:block;color:#e3d0a7;font-size:.43rem;letter-spacing:.18em;margin-top:3px}
-    .room-banner.workshop{border-color:#d6a36b}.room-banner.heroes{border-color:#e4c06b}.room-banner.arcane{border-color:#bda3fa}.room-banner.war{border-color:#db8060}.room-banner.codex{border-color:#8ecf9b}.room-banner.oracle{border-color:#a8b6ec}
-    .section-heading{margin-top:1.25rem}
-    .section-title{font-size:1.12rem!important}
-    .game-panel,.resource-card,.hero-card,.codex-item-card,.codex-card,.room-banner,.battlefield-stage,.army-card,.spell-card{box-shadow:0 10px 22px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.07)}
-    .game-panel{border-width:1.5px}
-    .hero-card,.codex-item-card,.codex-card,.army-card,.spell-card{transition:transform .2s cubic-bezier(.2,.8,.2,1),filter .2s,border-color .2s,box-shadow .2s}
-    .hero-card:hover,.codex-item-card:hover,.codex-card:hover,.army-card:hover,.spell-card:hover{transform:translateY(-5px) scale(1.018);filter:saturate(1.12);box-shadow:0 15px 28px rgba(0,0,0,.32)}
-    .stButton>button{min-height:2.55rem;border-radius:11px;background:linear-gradient(180deg,#ffe18a 0%,#e1a63e 52%,#b97026 100%);border:1px solid #ffe6a9;box-shadow:0 4px 0 #70431c,0 8px 15px rgba(0,0,0,.24);font-family:'Lilita One',sans-serif!important;font-size:.92rem!important;letter-spacing:.035em;transition:transform .15s,filter .15s,box-shadow .15s}
-    .stButton>button:hover{transform:translateY(-2px);filter:brightness(1.08) saturate(1.1);box-shadow:0 6px 0 #70431c,0 12px 20px rgba(0,0,0,.28)}
-    .stButton>button:active{transform:translateY(2px);box-shadow:0 2px 0 #70431c}
-    .stTextInput input,.stNumberInput input,.stSelectbox div[data-baseweb="select"]>div,.stMultiSelect div[data-baseweb="select"]>div{border-radius:9px!important;border:1px solid rgba(255,211,112,.42)!important;box-shadow:inset 0 2px 7px rgba(0,0,0,.18)}
-    .stCheckbox label p,.stRadio label p,.stMultiSelect label p,.stSelectbox label p,.stNumberInput label p{font-family:'Nunito Sans',sans-serif!important;font-weight:800!important;color:#f4e6c7!important}
-    .battlefield-stage{position:relative;isolation:isolate;overflow:hidden;min-height:425px;border:2px solid rgba(255,171,90,.62);border-radius:18px;background:radial-gradient(ellipse at 52% 100%,#8a4127 0%,#492a20 42%,#15251d 100%);box-shadow:0 18px 36px rgba(0,0,0,.36);margin:8px 0 15px}
-    .battlefield-scene{position:absolute;inset:0;z-index:-4;width:100%;height:100%;object-fit:cover;filter:brightness(.58) saturate(1.2) contrast(1.08)}
-    .battlefield-target{position:absolute;inset:0;z-index:-4;width:100%;height:100%;object-fit:contain;background:#121a18}
-    .battlefield-vignette{position:absolute;inset:0;z-index:-3;background:linear-gradient(90deg,rgba(11,16,14,.88),rgba(14,19,16,.36) 58%,rgba(15,19,17,.52)),linear-gradient(0deg,rgba(20,12,9,.74),transparent 55%,rgba(12,17,16,.32))}
-    .battlefield-stage-copy{position:relative;z-index:3;padding:23px 25px 160px;max-width:700px}
-    .battlefield-kicker{font:900 .62rem 'Nunito Sans',sans-serif;letter-spacing:.2em;color:#ffc27e;text-transform:uppercase}
-    .battlefield-title{font:400 clamp(2rem,4.2vw,3.5rem) 'Lilita One',sans-serif;color:#fff0d6;line-height:.96;margin-top:8px;text-shadow:0 4px 17px #180d08}
-    .battlefield-copy{font:800 .8rem 'Nunito Sans',sans-serif;color:#f3dfc1;margin-top:10px;max-width:480px;line-height:1.5;text-shadow:0 2px 8px #130c09}
-    .battlefield-stamps{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
-    .battlefield-stamp{padding:7px 10px;border:1px solid rgba(255,220,165,.43);border-radius:8px;background:rgba(20,22,18,.57);font:900 .54rem 'Nunito Sans',sans-serif;letter-spacing:.08em;color:#ffe8c1}
-    .battlefield-hero-lineup{position:absolute;z-index:4;left:20px;right:20px;bottom:15px;display:flex;align-items:flex-end;gap:12px}
-    .battlefield-hero{width:98px;min-width:0;text-align:center;padding:8px 7px 6px;border:1px solid rgba(255,213,125,.44);border-radius:12px;background:linear-gradient(180deg,rgba(64,49,32,.6),rgba(15,22,17,.9));backdrop-filter:blur(6px)}
-    .battlefield-hero img{height:82px;width:100%;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.7));animation:heroIdle 4.5s ease-in-out infinite}
-    .battlefield-hero-name{font:400 .68rem 'Lilita One',sans-serif;color:#fff0d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .battlefield-hero-level{font:900 .5rem 'Nunito Sans',sans-serif;color:#ffce78;margin-top:2px}
-    .battlefield-ai-seal{margin-left:auto;align-self:flex-start;display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid rgba(255,166,95,.6);border-radius:11px;background:rgba(37,21,16,.72);color:#ffe1b4;font:900 .58rem 'Nunito Sans',sans-serif;letter-spacing:.12em}
-    .battlefield-ai-orb{width:11px;height:11px;border-radius:50%;background:#ff8a43;box-shadow:0 0 0 5px rgba(255,138,67,.12),0 0 16px #ff683b;animation:orbPulse 2s ease-in-out infinite}
-    .battle-ember{position:absolute;z-index:1;bottom:-18px;width:5px;height:5px;border-radius:50%;background:#ffb45f;box-shadow:0 0 10px 3px rgba(255,102,37,.68);animation:emberRise 5s linear infinite}
-    .battle-ember.e1{left:12%;animation-delay:-1s}.battle-ember.e2{left:27%;animation-delay:-3s}.battle-ember.e3{left:44%;animation-delay:-.5s}.battle-ember.e4{left:63%;animation-delay:-2s}.battle-ember.e5{left:78%;animation-delay:-4s}.battle-ember.e6{left:91%;animation-delay:-1.8s}
-    .battle-smoke{position:absolute;z-index:0;bottom:8%;width:150px;height:90px;border-radius:50%;background:rgba(22,24,22,.35);filter:blur(26px);animation:smokeDrift 9s ease-in-out infinite}
-    .battle-smoke.s1{left:12%}.battle-smoke.s2{left:53%;animation-delay:-4s}.battle-smoke.s3{right:4%;animation-delay:-6s}
-    @keyframes emberRise{0%{transform:translate3d(0,0,0) scale(.5);opacity:0}12%{opacity:.9}100%{transform:translate3d(25px,-440px,0) scale(1.25);opacity:0}}
-    @keyframes smokeDrift{0%,100%{transform:translate3d(0,0,0) scale(.9);opacity:.24}50%{transform:translate3d(22px,-17px,0) scale(1.2);opacity:.5}}
-    @keyframes heroIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-    @keyframes orbPulse{0%,100%{transform:scale(.9);opacity:.8}50%{transform:scale(1.18);opacity:1}}
-    .army-card{padding:9px 8px;border:1px solid rgba(255,208,116,.31);border-radius:12px;background:linear-gradient(150deg,#4b5a37,#27372a);text-align:center;min-height:138px}
-    .army-card img{height:76px;width:100%;object-fit:contain;filter:drop-shadow(0 4px 7px rgba(0,0,0,.38))}
-    .army-card-name{font:400 .78rem 'Lilita One',sans-serif;color:#fff0d3;min-height:31px;display:flex;align-items:center;justify-content:center}
-    .spell-card{padding:8px 6px;border:1px solid rgba(188,139,255,.36);border-radius:11px;background:linear-gradient(150deg,#49365b,#282237);text-align:center;min-height:120px}
-    .spell-card img{height:60px;width:100%;object-fit:contain;filter:drop-shadow(0 3px 7px rgba(0,0,0,.42))}
-    .spell-card-name{font:400 .68rem 'Lilita One',sans-serif;color:#f5e9ff;min-height:30px;display:flex;justify-content:center;align-items:center}
-    .attack-panel{padding:14px;border:1px solid rgba(255,198,118,.28);border-radius:14px;background:linear-gradient(150deg,rgba(83,53,36,.96),rgba(34,29,24,.98));box-shadow:0 10px 22px rgba(0,0,0,.25)}
-    .advisor-card{border:1px solid rgba(200,159,255,.38);border-radius:15px;padding:14px;background:radial-gradient(circle at 10% 0%,rgba(180,119,255,.22),transparent 43%),linear-gradient(145deg,#403452,#201d2a);box-shadow:0 10px 24px rgba(0,0,0,.26)}
-    .advisor-portrait{height:145px;width:100%;object-fit:contain;filter:drop-shadow(0 5px 10px rgba(0,0,0,.46));animation:heroIdle 5s ease-in-out infinite}
-    .victory-preview{border:2px solid #ffe07b;border-radius:14px;padding:17px;background:radial-gradient(circle at 50% 100%,rgba(255,174,41,.28),transparent 55%),linear-gradient(145deg,#59421e,#2d291d);text-align:center;animation:victoryPop .5s cubic-bezier(.2,.9,.2,1) both}
-    .victory-stars{font-size:2.4rem;letter-spacing:.2em;color:#ffe66f;text-shadow:0 2px 16px #ff8b24;animation:starGlow 1s ease-in-out infinite alternate}
-    .victory-copy{font:400 1rem 'Lilita One',sans-serif;color:#fff2c9;margin-top:5px}
-    @keyframes victoryPop{0%{transform:scale(.82);opacity:0}100%{transform:scale(1);opacity:1}}
-    @keyframes starGlow{from{filter:brightness(.92);transform:scale(.99)}to{filter:brightness(1.25);transform:scale(1.04)}}
-    .draft-status{padding:9px 11px;border:1px solid rgba(255,214,130,.3);border-radius:10px;background:rgba(0,0,0,.2);color:#f1dfbd;font:800 .68rem 'Nunito Sans',sans-serif}
-    @media(max-width:800px){.room-banner{min-height:155px}.room-banner-copy{padding:20px}.room-banner-mark{display:none}.battlefield-stage{min-height:490px}.battlefield-stage-copy{padding:18px 17px 185px}.battlefield-hero-lineup{left:10px;right:10px;gap:6px}.battlefield-hero{width:82px;padding:6px 4px}.battlefield-hero img{height:67px}.battlefield-ai-seal{display:none}}
-    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
     </style>
     """,
     unsafe_allow_html=True,
@@ -756,7 +691,7 @@ if page == PAGES[0]:
         f'Your AI strategist watches the details; you make the decisions.</div>'
         f'<div class="kingdom-tags"><span class="top-badge gold">TOWN HALL {esc(town_hall)}</span>'
         f'<span class="top-badge">{esc(origin_label)}</span><span class="top-badge">STRATEGIC COMMAND</span></div></div>'
-        f'<div class="kingdom-art"><div style="height:100%;display:flex;align-items:flex-end;gap:-10px">{king_image}{queen_image}</div></div>'
+        f'<div class="kingdom-art"><div style="height:100%;display:flex;align-items:flex-end">{king_image}<div style="margin-left:-14px;display:flex;align-items:flex-end">{queen_image}</div></div></div>'
         f'</div>',
         unsafe_allow_html=True,
     )
@@ -903,7 +838,6 @@ if page == PAGES[0]:
                 unsafe_allow_html=True,
             )
             live_countdown("WAR START", start_at, "timer war-timer")
-            st.markdown("</div>", unsafe_allow_html=True)
         else:
             empty_panel("NO WAR SCHEDULED", "Enter a known war start and end time to populate the radar.", "⚔")
 
@@ -964,7 +898,6 @@ elif page == PAGES[1]:
             unsafe_allow_html=True,
         )
         live_countdown("RESEARCH TIMER", laboratory.get("completion_at"))
-        st.markdown("</div>", unsafe_allow_html=True)
 
     section("HERO GARRISON", "MEET YOUR HEROES", "Game portraits · current level and availability", "red")
     if heroes:
@@ -1160,7 +1093,6 @@ elif page == PAGES[3]:
     cols = st.columns(4)
     for col, (head, body) in zip(cols, reqs, strict=False):
         with col:
-            with col:
                 st.markdown(f'<div class="game-panel"><div class="panel-tag">{esc(head)}</div><div class="panel-copy" style="margin-top:7px">{esc(body)}</div></div>', unsafe_allow_html=True)
 
 
@@ -1395,17 +1327,23 @@ else:
         help="The image is sent to Gemini only when you press ANALYZE BASE. It is not sent automatically.",
     )
     battlefield_background = None
-    if uploaded:
-        upload_bytes = uploaded.getvalue()
-        try:
-            upload_mime = detect_image_type(upload_bytes)
-        except ValueError as exc:
-            st.error(str(exc))
+    upload_bytes: bytes | None = None
+    upload_mime: str | None = None
+    if uploaded is not None:
+        raw_upload = uploaded.getvalue()
+        if raw_upload:
+            try:
+                upload_mime = detect_image_type(raw_upload)
+                upload_bytes = raw_upload
+                battlefield_background = (
+                    f"data:{upload_mime};base64,{base64.b64encode(upload_bytes).decode('ascii')}"
+                )
+            except ValueError as exc:
+                st.error(str(exc))
+                uploaded = None
+        else:
+            st.warning("Uploaded file is empty.")
             uploaded = None
-    if uploaded:
-        battlefield_background = (
-            f"data:{upload_mime};base64,{base64.b64encode(upload_bytes).decode('ascii')}"
-        )
 
     # Use only real attack-related recommendations already present in local state.
     attack_recommendations = [
