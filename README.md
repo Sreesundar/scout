@@ -17,6 +17,8 @@ chatbot can invent pathing, forget your troop levels, or bench a hero before war
 | Upgrade & Economy Agent, war-aware | `agents/upgrade_economy.py` |
 | Chief Reviewer verification | `agents/chief_reviewer.py`, `verify_schedule` |
 | Guidance over the game screen | `desktop/overlay.py` |
+| Legal perimeter & deployment zone rules | `coc_rules.json` |
+| Dynamic card readiness & role mapping | `card_roles.json` |
 
 **Current limits:** the Critic reviews once; there is no multi-round debate. The overlay
 uses screen-position and colour heuristics with a local model, separately from the web
@@ -57,20 +59,26 @@ ruff check . && pytest --cov
 - Uploads limited to 8 MB and verified by file content
 - Model output validated with Pydantic and escaped before display
 - Detailed errors logged server-side only
+- Path traversal checks via `Path.resolve()` and `is_relative_to()` (`security_guard.py`)
+- Loopback restriction on plain `http://` model endpoints (`validate_local_or_https_url`) and `Image.MAX_IMAGE_PIXELS` decompression guard
+- Pinned versions in `requirements.txt` and config template in `.env.example`
 
 ## Accessibility
 - Visible keyboard focus outlines and reduced-motion support
 - Detected threats listed as text as well as drawn on the image
 - Images carry alternative text
+- High-contrast text/panel palette (`#fff6e1` on `#2d1609`, `>12:1` contrast) and automatic return to the dialog box on match result or non-battle screens
 
 ## Efficiency
 - Catalogue and village JSON cached until the file changes
 - Images resized to WebP
 - One shared model client path with retries and fallback
+- Frame-diff signature gating (`playfield_signature` / `frame_diff_score`) to hold on unchanged frames
+- HSV card-readiness check to skip greyed-out or `x0` slots
 
 ## Layout
 `app.py` UI · `desktop/` overlay · `agents/` · `orchestration/` · `schemas/` · `scout_core/` data and security ·
-`scout_ui/` theme · `vision/` · `tests/`
+`scout_ui/` theme · `vision/` · `tests/` · `coc_rules.json` · `card_roles.json` · `security_guard.py` · `SECURITY.md` · `.env.example` · `pyproject.toml`
 
 Fan-made project, not endorsed by Supercell. See `ASSET_SOURCES.md` and
 [Supercell's Fan Content Policy](https://supercell.com/en/fan-content-policy/).

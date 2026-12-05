@@ -1,4 +1,4 @@
-﻿[project]
+[project]
 name = "scout-tactical-hud"
 version = "1.0.0"
 description = "S.C.O.U.T. — Rule-grounded real-time Clash of Clans tactical vision & HUD co-pilot"
