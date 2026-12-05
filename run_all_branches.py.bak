@@ -1,0 +1,214 @@
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent
+ORCH_DIR = ROOT / "branch_copies" / "orchestration"
+CV_DIR = ROOT / "branch_copies" / "computer-vision"
+
+for p in (str(ORCH_DIR), str(CV_DIR)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+load_dotenv(ROOT / ".env", override=True)
+if not os.getenv("GEMINI_MODELS"):
+    os.environ["GEMINI_MODELS"] = "gemini-2.5-flash,gemini-2.0-flash,gemini-3.5-flash-lite"
+
+from google import genai
+
+
+def _load_api_key() -> str:
+    env_file = ROOT / ".env"
+    if env_file.exists():
+        lines = [
+            ln.strip().lstrip("\ufeff")
+            for ln in env_file.read_text(encoding="utf-8-sig", errors="ignore").splitlines()
+            if ln.strip() and not ln.strip().startswith("#")
+        ]
+        for s in lines:
+            if "=" in s:
+                k, v = s.split("=", 1)
+                k = k.strip().lstrip("\ufeff")
+                v = v.strip().strip('"').strip("'").strip()
+                if k in ("GEMINI_API_KEY", "GOOGLE_API_KEY") and v:
+                    os.environ["GEMINI_API_KEY"] = v
+                    os.environ["GOOGLE_API_KEY"] = v
+                    return v
+        # Fallback: if .env only contains the raw key value on a line
+        for s in lines:
+            if "=" not in s and len(s) > 15 and " " not in s:
+                v = s.strip().strip('"').strip("'")
+                os.environ["GEMINI_API_KEY"] = v
+                os.environ["GOOGLE_API_KEY"] = v
+                return v
+    key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip().strip('"').strip("'")
+    if not key:
+        raise RuntimeError(f"GEMINI_API_KEY not found in {env_file}")
+    os.environ["GEMINI_API_KEY"] = key
+    os.environ["GOOGLE_API_KEY"] = key
+    return key
+
+
+from orchestration.engine import ScoutOrchestrator
+from agents.battle_tactician import BattleTactician
+from agents.critic import Critic
+from agents.chief_reviewer import ChiefReviewer
+import vision.war_room_agents as cv_agents
+from vision.visualize_plan import render_war_room_overlay
+
+_API_KEY = _load_api_key()
+os.environ["GEMINI_MODELS"] = "gemini-2.5-flash,gemini-2.0-flash,gemini-3.5-flash-lite"
+
+
+def _patched_cv_client() -> genai.Client:
+    key = _load_api_key()
+    return genai.Client(api_key=key)
+
+
+cv_agents._get_client = _patched_cv_client
+
+def _strip_schema_defaults(obj):
+    if isinstance(obj, dict):
+        cleaned = {}
+        for k, v in obj.items():
+            if k in ("default", "default_factory"):
+                continue
+            cleaned[k] = _strip_schema_defaults(v)
+        return cleaned
+    if isinstance(obj, list):
+        return [_strip_schema_defaults(item) for item in obj]
+    return obj
+
+
+_orig_build_config = cv_agents._build_config
+
+
+def _safe_build_config(system_instruction: str, response_schema, model_name: str):
+    cfg = _orig_build_config(system_instruction, response_schema, model_name)
+    if getattr(cfg, "response_schema", None) is not None and hasattr(cfg.response_schema, "model_json_schema"):
+        try:
+            raw_schema = _strip_schema_defaults(cfg.response_schema.model_json_schema())
+            cfg.response_schema = raw_schema
+        except Exception:
+            cfg.response_schema = None
+    return cfg
+
+
+cv_agents._build_config = _safe_build_config
+
+cv_agents.DEFAULT_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    *cv_agents.DEFAULT_MODELS,
+]
+
+
+def _build_scout_report(cv_out: dict) -> dict:
+    scout = cv_out.get("scout") or {}
+    th_level = int(scout.get("town_hall_level") or 12)
+    th_level = max(1, min(18, th_level))
+    archetype = str(scout.get("base_archetype") or "Hybrid War Base")
+    summary = str(scout.get("scout_summary") or "Vision scout completed.")
+
+    raw_threats = scout.get("threats") or []
+    threats = []
+    valid_modes = {"Single", "Multi", "Ground", "Air", "Standard"}
+    for i, th in enumerate(raw_threats[:8], start=1):
+        mode = th.get("mode", "Standard")
+        if mode not in valid_modes:
+            mode = "Standard"
+        x = max(0.0, min(1.0, float(th.get("x", 0.5))))
+        y = max(0.0, min(1.0, float(th.get("y", 0.5))))
+        rad = max(0.05, min(0.18, float(th.get("radius", 0.1))))
+        threats.append({
+            "id": str(th.get("id") or f"t{i}"),
+            "type": str(th.get("type") or "Defense"),
+            "mode": mode,
+            "x": x,
+            "y": y,
+            "radius": rad,
+        })
+
+    if not threats:
+        threats.append({
+            "id": "t1",
+            "type": "Town Hall",
+            "mode": "Standard",
+            "x": 0.5,
+            "y": 0.5,
+            "radius": 0.1,
+        })
+
+    return {
+        "town_hall_level": th_level,
+        "base_archetype": archetype,
+        "threats": threats,
+        "scout_summary": summary,
+    }
+
+
+def _default_player_army(th_level: int) -> dict:
+    return {
+        "town_hall_level": th_level,
+        "units": [
+            {"name": "Electro Dragon", "level": 5, "quantity": 6, "source": "manual"},
+            {"name": "Balloon", "level": 9, "quantity": 10, "source": "manual"},
+            {"name": "Dragon", "level": 8, "quantity": 8, "source": "manual"},
+        ],
+        "total_capacity": None,
+        "available_spell_capacity": None,
+        "verified_by_player": True,
+    }
+
+
+def run_integrated(image_path: str, overlay_out: str | None = None, army_json: str | None = None) -> dict:
+    img_file = Path(image_path)
+    if not img_file.exists():
+        raise FileNotFoundError(f"Image not found: {img_file}")
+
+    print("[1/3] Running computer-vision scout...", flush=True)
+    cv_data = cv_agents.run_battle_war_room_bytes(img_file.read_bytes())
+    print(f"[1/3] Done ? TH{cv_data.get('scout', {}).get('town_hall_level')}, {cv_data.get('total_mapped_elements', 0)} elements.", flush=True)
+    print("[2/3] Rendering overlay image...", flush=True)
+    overlay_path = render_war_room_overlay(str(img_file), cv_data, output_path=overlay_out)
+
+    report_data = _build_scout_report(cv_data)
+    if army_json:
+        army_data = json.loads(Path(army_json).read_text(encoding="utf-8"))
+    else:
+        army_data = _default_player_army(report_data["town_hall_level"])
+
+    orch = ScoutOrchestrator()
+    orch.register_agent("battle_tactician", BattleTactician())
+    orch.register_agent("critic", Critic())
+    orch.register_agent("chief_reviewer", ChiefReviewer())
+
+    print("[3/3] Running orchestration (BattleTactician -> Critic -> ChiefReviewer)...", flush=True)
+    orch_result = orch.run_war_room(report_data, army_data)
+    return {
+        "overlay_path": overlay_path,
+        "vision": cv_data,
+        "orchestration": orch_result,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run computer-vision + orchestration branches together")
+    parser.add_argument("image_path", help="Path to Clash of Clans screenshot")
+    parser.add_argument("--overlay-out", default=None, help="Optional output path for overlay image")
+    parser.add_argument("--army-json", default=None, help="Optional JSON file matching PlayerArmy schema")
+    parser.add_argument("--json-out", default="integrated_war_room.json", help="Where to save combined JSON")
+    args = parser.parse_args()
+
+    result = run_integrated(args.image_path, overlay_out=args.overlay_out, army_json=args.army_json)
+    Path(args.json_out).write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(f"Overlay saved: {result['overlay_path']}")
+    print(f"Combined report saved: {args.json_out}")
+    print("Chief Reviewer Decision:", result["orchestration"]["chief_reviewer"].get("decision"))
+
+
+if __name__ == "__main__":
+    main()

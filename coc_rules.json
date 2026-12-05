@@ -1,0 +1,22 @@
+﻿{
+  "game": "Clash of Clans",
+  "deployment_rules": [
+    "Troops, heroes, and siege machines can ONLY be deployed on valid open ground/grass within the village playfield perimeter.",
+    "Never place troops inside the red exclusion zone, surrounding forest canopy, trees, river, obstacles, walls, or directly on top of buildings.",
+    "Do not deploy troops during the scouting/preparation countdown ('Battle starts in'); wait until the battle starts.",
+    "Spells can be placed over target areas/defenses/troops once deployed, whereas troops/heroes must start on open deployable edge/ground.",
+    "To push toward 100% destruction cleanly, start along clear open grass edges near outer structures/defenses and use spells/hero abilities to support surviving defenses."
+  ],
+  "safe_grass_rgb_bounds": {
+    "min_g": 95,
+    "min_g_over_r": 12,
+    "min_g_over_b": 8,
+    "max_brightness": 195
+  },
+  "playfield_bounds_norm": {
+    "x_min": 0.16,
+    "x_max": 0.66,
+    "y_min": 0.22,
+    "y_max": 0.68
+  }
+}

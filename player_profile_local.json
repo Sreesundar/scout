@@ -1,0 +1,13 @@
+﻿{
+  "tag": "#LOCALPLAYER",
+  "name": "Chief Arunjuthan",
+  "townHallLevel": 12,
+  "trophies": 2450,
+  "builders": {"total": 5, "idle": 2},
+  "resources": {"gold": 4850000, "elixir": 5120000, "darkElixir": 82000},
+  "heroes": [
+    {"name": "Barbarian King", "level": 55, "maxLevel": 65},
+    {"name": "Archer Queen", "level": 58, "maxLevel": 65},
+    {"name": "Grand Warden", "level": 32, "maxLevel": 40}
+  ]
+}

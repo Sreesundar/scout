@@ -1,0 +1,69 @@
+{
+  "mode": "offline-local",
+  "goal": "upgrade",
+  "model": "qwen2.5:1.5b",
+  "source_image": "D:\\Hackathons\\ClashOfCommits\\S.C.O.U.T\\scout\\base_2.png",
+  "overlay_path": "D:\\Hackathons\\ClashOfCommits\\S.C.O.U.T\\scout\\scout_overlay_local.png",
+  "detected_elements_json": {
+    "image_name": "base_2.png",
+    "width": 1280,
+    "height": 720,
+    "size_kb": 209.9,
+    "brightness": 85.7,
+    "reference_images_used": 25,
+    "element_count": 4,
+    "elements": [
+      {
+        "id": "el_1",
+        "name": "Core Structure (99%)",
+        "cell": "R3C3",
+        "x": 0.515,
+        "y": 0.608,
+        "radius": 0.075,
+        "edge": 41.8,
+        "ref_match": 0.99,
+        "score": 71.94
+      },
+      {
+        "id": "el_2",
+        "name": "Left Defense Wing (97%)",
+        "cell": "R3C2",
+        "x": 0.365,
+        "y": 0.608,
+        "radius": 0.075,
+        "edge": 39.1,
+        "ref_match": 0.97,
+        "score": 69.94
+      },
+      {
+        "id": "el_3",
+        "name": "Left Defense Wing (99%)",
+        "cell": "R2C2",
+        "x": 0.365,
+        "y": 0.428,
+        "radius": 0.075,
+        "edge": 38.4,
+        "ref_match": 0.99,
+        "score": 68.01
+      },
+      {
+        "id": "el_4",
+        "name": "Left Defense Wing (98%)",
+        "cell": "R1C2",
+        "x": 0.365,
+        "y": 0.249,
+        "radius": 0.075,
+        "edge": 37.7,
+        "ref_match": 0.98,
+        "score": 65.33
+      }
+    ]
+  },
+  "strategy_and_recommendations": {
+    "goal": "upgrade",
+    "llm_used": false,
+    "player_profile_loaded": false,
+    "plan": "Upgrade plan (THcurrent, available idle builders): 1) Assign idle builders to core offense/army & high-value structures first; 2) Balance Gold and Elixir upgrades using your local resource pool; 3) Stagger build timers so builders don't finish simultaneously.",
+    "input_elements_count": 4
+  }
+}

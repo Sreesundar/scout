@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+*.db
+.DS_Store
+
+# Downloaded game-reference images and static data are installed locally.
+assets/game/
+assets/game_codex.json
+
+# Font binaries must be supplied by the developer from an authorized source.
+assets/fonts/*.ttf
+assets/fonts/*.otf
+assets/fonts/*.woff
+assets/fonts/*.woff2
