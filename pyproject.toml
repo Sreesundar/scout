@@ -1,16 +1,16 @@
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["."]
+﻿[project]
+name = "scout-tactical-hud"
+version = "1.0.0"
+description = "S.C.O.U.T. — Rule-grounded real-time Clash of Clans tactical vision & HUD co-pilot"
+requires-python = ">=3.10"
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
-extend-exclude = ["scout_ui/fantasy_ui.py", "scripts", "desktop/overlay.py"]
+target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
-ignore = ["E501"]
+select = ["E", "F", "I", "B", "UP", "S"]
 
-[tool.coverage.run]
-source = ["agents", "desktop", "orchestration", "schemas", "scout_core", "vision"]
-omit = ["vision/capture.py"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
