@@ -1,0 +1,33 @@
+{
+  "roles": {
+    "funnel_troop": {
+      "when_to_use": "Early or mid-attack on outer edge buildings/structures to clear pathing so main troops push inward instead of walking around.",
+      "deploy_zone": "Open outer grass edge on the flank near outer trash/resource buildings."
+    },
+    "main_push_troop": {
+      "when_to_use": "Core push or cleanup push along a clear lane once outer pathing is open or remaining outer buildings need to fall for 100%.",
+      "deploy_zone": "Open perimeter grass aligned with the push lane."
+    },
+    "hero": {
+      "when_to_use": "Anchor a push, tank heavy defenses, or trigger hero ability when taking concentrated defense fire.",
+      "deploy_zone": "Open ground just outside defenses/walls along the active push."
+    },
+    "spell": {
+      "when_to_use": "Support troops/heroes through heavy defenses, freeze high-damage defenses, or finish stubborn buildings for 100%.",
+      "deploy_zone": "Over active troops/heroes or high-threat remaining defenses."
+    }
+  },
+  "slot_default_roles": {
+    "1": "funnel_troop",
+    "2": "funnel_troop",
+    "3": "main_push_troop",
+    "4": "main_push_troop",
+    "5": "hero",
+    "6": "spell",
+    "7": "funnel_troop",
+    "8": "main_push_troop",
+    "9": "main_push_troop",
+    "10": "hero",
+    "11": "spell"
+  }
+}

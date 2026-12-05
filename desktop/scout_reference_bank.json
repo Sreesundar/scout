@@ -1,0 +1,1306 @@
+{
+  "source_dir": "D:\\Hackathons\\ClashOfCommits\\S.C.O.U.T",
+  "images_indexed": 25,
+  "region_samples": [
+    {
+      "source_image": "base.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 127.0,
+        "g": 131.2,
+        "b": 72.8,
+        "color_std": 40.9,
+        "edge": 41.5
+      }
+    },
+    {
+      "source_image": "base.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 131.1,
+        "g": 139.2,
+        "b": 71.2,
+        "color_std": 37.1,
+        "edge": 40.2
+      }
+    },
+    {
+      "source_image": "base.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 153.2,
+        "g": 170.3,
+        "b": 73.3,
+        "color_std": 24.8,
+        "edge": 26.3
+      }
+    },
+    {
+      "source_image": "base.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 144.9,
+        "g": 139.9,
+        "b": 82.5,
+        "color_std": 35.5,
+        "edge": 34.6
+      }
+    },
+    {
+      "source_image": "base_2.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 141.7,
+        "g": 148.7,
+        "b": 75.1,
+        "color_std": 40.2,
+        "edge": 30.5
+      }
+    },
+    {
+      "source_image": "base_2.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 143.6,
+        "g": 141.7,
+        "b": 83.5,
+        "color_std": 43.7,
+        "edge": 40.8
+      }
+    },
+    {
+      "source_image": "base_2.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 145.5,
+        "g": 144.6,
+        "b": 88.1,
+        "color_std": 39.3,
+        "edge": 26.3
+      }
+    },
+    {
+      "source_image": "base_2.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 128.4,
+        "g": 131.9,
+        "b": 58.3,
+        "color_std": 36.9,
+        "edge": 37.5
+      }
+    },
+    {
+      "source_image": "hero_upgrade_keyart.webp",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 202.4,
+        "g": 139.9,
+        "b": 81.6,
+        "color_std": 50.2,
+        "edge": 50.2
+      }
+    },
+    {
+      "source_image": "hero_upgrade_keyart.webp",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 185.3,
+        "g": 146.8,
+        "b": 107.5,
+        "color_std": 58.3,
+        "edge": 61.6
+      }
+    },
+    {
+      "source_image": "hero_upgrade_keyart.webp",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 155.2,
+        "g": 103.6,
+        "b": 81.9,
+        "color_std": 46.7,
+        "edge": 48.1
+      }
+    },
+    {
+      "source_image": "hero_upgrade_keyart.webp",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 174.1,
+        "g": 106.6,
+        "b": 93.2,
+        "color_std": 45.6,
+        "edge": 45.5
+      }
+    },
+    {
+      "source_image": "hero_upgrade_keyart_overlay.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 193.4,
+        "g": 144.1,
+        "b": 89.9,
+        "color_std": 70.2,
+        "edge": 73.5
+      }
+    },
+    {
+      "source_image": "hero_upgrade_keyart_overlay.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 201.8,
+        "g": 166.9,
+        "b": 122.6,
+        "color_std": 59.1,
+        "edge": 61.6
+      }
+    },
+    {
+      "source_image": "hero_upgrade_keyart_overlay.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 194.8,
+        "g": 143.4,
+        "b": 102.1,
+        "color_std": 49.5,
+        "edge": 53.8
+      }
+    },
+    {
+      "source_image": "hero_upgrade_keyart_overlay.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 169.0,
+        "g": 105.2,
+        "b": 88.4,
+        "color_std": 47.9,
+        "edge": 47.7
+      }
+    },
+    {
+      "source_image": "aq_frozen_arrow.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 68.8,
+        "g": 198.7,
+        "b": 235.9,
+        "color_std": 47.7,
+        "edge": 49.7
+      }
+    },
+    {
+      "source_image": "aq_frozen_arrow.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 88.9,
+        "g": 131.1,
+        "b": 164.2,
+        "color_std": 56.2,
+        "edge": 49.3
+      }
+    },
+    {
+      "source_image": "aq_frozen_arrow.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 41.3,
+        "g": 155.6,
+        "b": 248.3,
+        "color_std": 42.5,
+        "edge": 48.8
+      }
+    },
+    {
+      "source_image": "aq_frozen_arrow.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 89.2,
+        "g": 198.0,
+        "b": 224.3,
+        "color_std": 59.4,
+        "edge": 52.3
+      }
+    },
+    {
+      "source_image": "aq_invisibility_vial.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 96.5,
+        "g": 127.3,
+        "b": 122.1,
+        "color_std": 39.9,
+        "edge": 38.5
+      }
+    },
+    {
+      "source_image": "aq_invisibility_vial.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 59.2,
+        "g": 54.7,
+        "b": 45.5,
+        "color_std": 28.7,
+        "edge": 28.1
+      }
+    },
+    {
+      "source_image": "aq_invisibility_vial.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 67.4,
+        "g": 137.3,
+        "b": 130.7,
+        "color_std": 32.8,
+        "edge": 31.9
+      }
+    },
+    {
+      "source_image": "aq_invisibility_vial.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 124.1,
+        "g": 114.4,
+        "b": 88.4,
+        "color_std": 43.2,
+        "edge": 35.2
+      }
+    },
+    {
+      "source_image": "aq_magic_mirror.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 235.0,
+        "g": 251.6,
+        "b": 253.5,
+        "color_std": 6.0,
+        "edge": 6.0
+      }
+    },
+    {
+      "source_image": "aq_magic_mirror.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 228.9,
+        "g": 221.2,
+        "b": 191.0,
+        "color_std": 69.0,
+        "edge": 59.8
+      }
+    },
+    {
+      "source_image": "aq_magic_mirror.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 204.6,
+        "g": 235.6,
+        "b": 215.3,
+        "color_std": 39.5,
+        "edge": 18.2
+      }
+    },
+    {
+      "source_image": "aq_magic_mirror.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 235.5,
+        "g": 225.2,
+        "b": 168.0,
+        "color_std": 67.2,
+        "edge": 49.3
+      }
+    },
+    {
+      "source_image": "bk_earthquake_boots.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 157.7,
+        "g": 105.7,
+        "b": 48.4,
+        "color_std": 52.5,
+        "edge": 58.4
+      }
+    },
+    {
+      "source_image": "bk_earthquake_boots.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 216.2,
+        "g": 159.0,
+        "b": 56.3,
+        "color_std": 32.8,
+        "edge": 36.1
+      }
+    },
+    {
+      "source_image": "bk_earthquake_boots.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 132.9,
+        "g": 73.6,
+        "b": 21.7,
+        "color_std": 34.2,
+        "edge": 36.6
+      }
+    },
+    {
+      "source_image": "bk_earthquake_boots.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 231.0,
+        "g": 193.8,
+        "b": 95.1,
+        "color_std": 41.0,
+        "edge": 43.9
+      }
+    },
+    {
+      "source_image": "bk_rage_vial.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 133.9,
+        "g": 76.0,
+        "b": 145.8,
+        "color_std": 40.2,
+        "edge": 22.1
+      }
+    },
+    {
+      "source_image": "bk_rage_vial.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 77.0,
+        "g": 67.5,
+        "b": 75.8,
+        "color_std": 23.6,
+        "edge": 21.2
+      }
+    },
+    {
+      "source_image": "bk_rage_vial.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 150.8,
+        "g": 60.9,
+        "b": 164.8,
+        "color_std": 40.9,
+        "edge": 15.3
+      }
+    },
+    {
+      "source_image": "bk_rage_vial.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 119.3,
+        "g": 106.1,
+        "b": 100.5,
+        "color_std": 33.9,
+        "edge": 31.1
+      }
+    },
+    {
+      "source_image": "bk_spiky_ball.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 113.5,
+        "g": 143.4,
+        "b": 130.1,
+        "color_std": 40.7,
+        "edge": 30.6
+      }
+    },
+    {
+      "source_image": "bk_spiky_ball.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 65.5,
+        "g": 97.4,
+        "b": 102.1,
+        "color_std": 26.8,
+        "edge": 15.0
+      }
+    },
+    {
+      "source_image": "bk_spiky_ball.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 178.0,
+        "g": 190.8,
+        "b": 158.3,
+        "color_std": 42.3,
+        "edge": 28.4
+      }
+    },
+    {
+      "source_image": "bk_spiky_ball.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 127.8,
+        "g": 104.1,
+        "b": 49.7,
+        "color_std": 38.7,
+        "edge": 35.6
+      }
+    },
+    {
+      "source_image": "gw_eternal_tome.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 202.1,
+        "g": 77.8,
+        "b": 78.6,
+        "color_std": 64.0,
+        "edge": 48.9
+      }
+    },
+    {
+      "source_image": "gw_eternal_tome.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 132.9,
+        "g": 72.6,
+        "b": 28.0,
+        "color_std": 43.3,
+        "edge": 44.2
+      }
+    },
+    {
+      "source_image": "gw_eternal_tome.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 181.1,
+        "g": 82.5,
+        "b": 58.6,
+        "color_std": 56.2,
+        "edge": 51.2
+      }
+    },
+    {
+      "source_image": "gw_eternal_tome.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 210.6,
+        "g": 93.0,
+        "b": 109.8,
+        "color_std": 59.5,
+        "edge": 43.4
+      }
+    },
+    {
+      "source_image": "gw_fireball.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 242.6,
+        "g": 140.3,
+        "b": 96.8,
+        "color_std": 38.3,
+        "edge": 37.0
+      }
+    },
+    {
+      "source_image": "gw_fireball.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 246.6,
+        "g": 155.9,
+        "b": 107.3,
+        "color_std": 48.0,
+        "edge": 48.3
+      }
+    },
+    {
+      "source_image": "gw_fireball.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 243.3,
+        "g": 163.4,
+        "b": 133.6,
+        "color_std": 29.1,
+        "edge": 29.0
+      }
+    },
+    {
+      "source_image": "gw_fireball.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 255.0,
+        "g": 241.9,
+        "b": 210.7,
+        "color_std": 8.2,
+        "edge": 6.2
+      }
+    },
+    {
+      "source_image": "rc_electro_boots.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 78.8,
+        "g": 83.2,
+        "b": 82.8,
+        "color_std": 46.0,
+        "edge": 44.2
+      }
+    },
+    {
+      "source_image": "rc_electro_boots.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 78.3,
+        "g": 75.7,
+        "b": 75.3,
+        "color_std": 32.3,
+        "edge": 31.6
+      }
+    },
+    {
+      "source_image": "rc_electro_boots.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 89.2,
+        "g": 143.4,
+        "b": 152.8,
+        "color_std": 66.3,
+        "edge": 58.7
+      }
+    },
+    {
+      "source_image": "rc_electro_boots.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 70.5,
+        "g": 75.3,
+        "b": 76.7,
+        "color_std": 19.2,
+        "edge": 18.8
+      }
+    },
+    {
+      "source_image": "rc_seeking_shield.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 142.0,
+        "g": 93.7,
+        "b": 68.1,
+        "color_std": 56.1,
+        "edge": 50.5
+      }
+    },
+    {
+      "source_image": "rc_seeking_shield.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 190.8,
+        "g": 106.7,
+        "b": 63.4,
+        "color_std": 47.8,
+        "edge": 43.7
+      }
+    },
+    {
+      "source_image": "rc_seeking_shield.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 120.4,
+        "g": 77.6,
+        "b": 55.3,
+        "color_std": 41.4,
+        "edge": 35.5
+      }
+    },
+    {
+      "source_image": "rc_seeking_shield.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 167.2,
+        "g": 88.3,
+        "b": 49.8,
+        "color_std": 46.7,
+        "edge": 45.6
+      }
+    },
+    {
+      "source_image": "archer_queen.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 230.2,
+        "g": 143.6,
+        "b": 109.8,
+        "color_std": 24.5,
+        "edge": 24.5
+      }
+    },
+    {
+      "source_image": "archer_queen.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 164.9,
+        "g": 110.9,
+        "b": 107.9,
+        "color_std": 56.6,
+        "edge": 54.7
+      }
+    },
+    {
+      "source_image": "archer_queen.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 119.6,
+        "g": 79.8,
+        "b": 150.3,
+        "color_std": 47.2,
+        "edge": 42.3
+      }
+    },
+    {
+      "source_image": "archer_queen.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 96.5,
+        "g": 66.1,
+        "b": 130.8,
+        "color_std": 41.3,
+        "edge": 30.1
+      }
+    },
+    {
+      "source_image": "barbarian_king.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 211.3,
+        "g": 130.2,
+        "b": 95.4,
+        "color_std": 20.7,
+        "edge": 21.3
+      }
+    },
+    {
+      "source_image": "barbarian_king.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 204.4,
+        "g": 159.1,
+        "b": 103.6,
+        "color_std": 45.6,
+        "edge": 47.3
+      }
+    },
+    {
+      "source_image": "barbarian_king.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 229.4,
+        "g": 158.2,
+        "b": 100.5,
+        "color_std": 32.9,
+        "edge": 31.4
+      }
+    },
+    {
+      "source_image": "barbarian_king.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 159.6,
+        "g": 103.7,
+        "b": 68.7,
+        "color_std": 39.6,
+        "edge": 38.5
+      }
+    },
+    {
+      "source_image": "grand_warden.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 138.8,
+        "g": 57.5,
+        "b": 128.1,
+        "color_std": 31.9,
+        "edge": 29.3
+      }
+    },
+    {
+      "source_image": "grand_warden.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 120.6,
+        "g": 49.1,
+        "b": 116.3,
+        "color_std": 26.1,
+        "edge": 20.6
+      }
+    },
+    {
+      "source_image": "grand_warden.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 150.6,
+        "g": 73.5,
+        "b": 116.6,
+        "color_std": 52.8,
+        "edge": 46.6
+      }
+    },
+    {
+      "source_image": "grand_warden.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 151.3,
+        "g": 85.5,
+        "b": 93.7,
+        "color_std": 53.2,
+        "edge": 52.1
+      }
+    },
+    {
+      "source_image": "royal_champion.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 118.5,
+        "g": 81.4,
+        "b": 48.8,
+        "color_std": 50.0,
+        "edge": 54.4
+      }
+    },
+    {
+      "source_image": "royal_champion.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 158.7,
+        "g": 113.7,
+        "b": 69.2,
+        "color_std": 45.5,
+        "edge": 48.0
+      }
+    },
+    {
+      "source_image": "royal_champion.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 75.9,
+        "g": 55.5,
+        "b": 42.6,
+        "color_std": 29.1,
+        "edge": 27.6
+      }
+    },
+    {
+      "source_image": "royal_champion.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 84.9,
+        "g": 98.7,
+        "b": 144.1,
+        "color_std": 55.1,
+        "edge": 49.4
+      }
+    },
+    {
+      "source_image": "bat.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 133.8,
+        "g": 56.4,
+        "b": 127.2,
+        "color_std": 31.2,
+        "edge": 30.4
+      }
+    },
+    {
+      "source_image": "bat.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 196.1,
+        "g": 182.2,
+        "b": 213.0,
+        "color_std": 39.9,
+        "edge": 41.1
+      }
+    },
+    {
+      "source_image": "bat.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 221.6,
+        "g": 161.2,
+        "b": 197.8,
+        "color_std": 48.9,
+        "edge": 52.1
+      }
+    },
+    {
+      "source_image": "bat.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 193.1,
+        "g": 122.6,
+        "b": 116.3,
+        "color_std": 55.1,
+        "edge": 52.3
+      }
+    },
+    {
+      "source_image": "earthquake.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 156.7,
+        "g": 121.9,
+        "b": 91.0,
+        "color_std": 41.6,
+        "edge": 40.7
+      }
+    },
+    {
+      "source_image": "earthquake.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 121.0,
+        "g": 89.0,
+        "b": 57.2,
+        "color_std": 41.0,
+        "edge": 42.5
+      }
+    },
+    {
+      "source_image": "earthquake.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 128.0,
+        "g": 94.1,
+        "b": 60.7,
+        "color_std": 36.1,
+        "edge": 37.3
+      }
+    },
+    {
+      "source_image": "earthquake.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 140.7,
+        "g": 96.9,
+        "b": 59.2,
+        "color_std": 37.3,
+        "edge": 37.2
+      }
+    },
+    {
+      "source_image": "freeze.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 58.3,
+        "g": 208.6,
+        "b": 237.3,
+        "color_std": 19.3,
+        "edge": 17.6
+      }
+    },
+    {
+      "source_image": "freeze.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 91.4,
+        "g": 232.1,
+        "b": 247.1,
+        "color_std": 35.9,
+        "edge": 32.8
+      }
+    },
+    {
+      "source_image": "freeze.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 171.8,
+        "g": 238.4,
+        "b": 249.2,
+        "color_std": 20.5,
+        "edge": 20.3
+      }
+    },
+    {
+      "source_image": "freeze.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 17.8,
+        "g": 157.7,
+        "b": 203.2,
+        "color_std": 34.5,
+        "edge": 33.4
+      }
+    },
+    {
+      "source_image": "heal.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 210.9,
+        "g": 171.2,
+        "b": 98.6,
+        "color_std": 26.5,
+        "edge": 23.9
+      }
+    },
+    {
+      "source_image": "heal.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 196.0,
+        "g": 158.2,
+        "b": 99.9,
+        "color_std": 31.0,
+        "edge": 28.9
+      }
+    },
+    {
+      "source_image": "heal.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 228.3,
+        "g": 214.7,
+        "b": 163.9,
+        "color_std": 20.7,
+        "edge": 15.9
+      }
+    },
+    {
+      "source_image": "heal.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 182.7,
+        "g": 152.8,
+        "b": 112.5,
+        "color_std": 40.9,
+        "edge": 41.3
+      }
+    },
+    {
+      "source_image": "lightning.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 70.2,
+        "g": 194.6,
+        "b": 245.6,
+        "color_std": 39.6,
+        "edge": 44.8
+      }
+    },
+    {
+      "source_image": "lightning.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 121.2,
+        "g": 226.6,
+        "b": 250.8,
+        "color_std": 33.5,
+        "edge": 33.0
+      }
+    },
+    {
+      "source_image": "lightning.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 189.7,
+        "g": 241.6,
+        "b": 250.7,
+        "color_std": 26.3,
+        "edge": 25.1
+      }
+    },
+    {
+      "source_image": "lightning.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 84.0,
+        "g": 161.7,
+        "b": 193.3,
+        "color_std": 55.6,
+        "edge": 49.4
+      }
+    },
+    {
+      "source_image": "poison.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 230.1,
+        "g": 185.0,
+        "b": 162.8,
+        "color_std": 31.2,
+        "edge": 28.0
+      }
+    },
+    {
+      "source_image": "poison.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 229.7,
+        "g": 158.3,
+        "b": 11.0,
+        "color_std": 17.5,
+        "edge": 21.4
+      }
+    },
+    {
+      "source_image": "poison.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 235.9,
+        "g": 194.9,
+        "b": 125.1,
+        "color_std": 35.7,
+        "edge": 24.5
+      }
+    },
+    {
+      "source_image": "poison.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 205.7,
+        "g": 140.6,
+        "b": 73.2,
+        "color_std": 43.0,
+        "edge": 37.4
+      }
+    },
+    {
+      "source_image": "rage.png",
+      "region_label": "Core Structure",
+      "nx": 0.5,
+      "ny": 0.5,
+      "features": {
+        "r": 89.8,
+        "g": 60.1,
+        "b": 137.6,
+        "color_std": 40.6,
+        "edge": 42.8
+      }
+    },
+    {
+      "source_image": "rage.png",
+      "region_label": "Left Defense Wing",
+      "nx": 0.32,
+      "ny": 0.45,
+      "features": {
+        "r": 146.8,
+        "g": 138.3,
+        "b": 185.0,
+        "color_std": 46.1,
+        "edge": 49.5
+      }
+    },
+    {
+      "source_image": "rage.png",
+      "region_label": "Right Defense Wing",
+      "nx": 0.66,
+      "ny": 0.45,
+      "features": {
+        "r": 158.4,
+        "g": 111.3,
+        "b": 198.2,
+        "color_std": 40.6,
+        "edge": 48.7
+      }
+    },
+    {
+      "source_image": "rage.png",
+      "region_label": "Upper Perimeter",
+      "nx": 0.46,
+      "ny": 0.28,
+      "features": {
+        "r": 136.9,
+        "g": 128.0,
+        "b": 169.9,
+        "color_std": 44.6,
+        "edge": 43.8
+      }
+    }
+  ]
+}

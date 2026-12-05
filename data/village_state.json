@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "source": "sample",
+    "updated_at": null,
+    "notes": "Demo values only. Replace with player-entered village data."
+  },
+  "player": {
+    "name": "Demo Chief",
+    "town_hall_level": 12
+  },
+  "resources": {
+    "gold": 8500000,
+    "elixir": 7200000,
+    "dark_elixir": 95000
+  },
+  "builders": {
+    "total": 5,
+    "available": 2,
+    "active_upgrades": [
+      {
+        "name": "Archer Tower",
+        "completion_at": "2026-12-05T08:30:00+05:30"
+      },
+      {
+        "name": "Wizard Tower",
+        "completion_at": "2026-12-06T14:00:00+05:30"
+      },
+      {
+        "name": "Cannon",
+        "completion_at": "2026-12-07T10:00:00+05:30"
+      }
+    ]
+  },
+  "laboratory": {
+    "available": false,
+    "completion_at": "2026-12-05T18:00:00+05:30",
+    "current_upgrade": "Lightning Spell"
+  },
+  "heroes": [
+    {
+      "name": "Barbarian King",
+      "level": 40,
+      "upgrading": false,
+      "completion_at": null
+    },
+    {
+      "name": "Archer Queen",
+      "level": 45,
+      "upgrading": true,
+      "completion_at": "2026-12-06T09:00:00+05:30"
+    }
+  ],
+  "wars": [
+    {
+      "name": "Clan War",
+      "start_at": "2026-12-07T20:00:00+05:30",
+      "end_at": "2026-12-09T20:00:00+05:30"
+    }
+  ],
+  "recommendations": [
+    {
+      "title": "Review idle builder allocation",
+      "priority": "High",
+      "reason": "Two builders are marked available in this demo state."
+    },
+    {
+      "title": "Check hero availability before war",
+      "priority": "High",
+      "reason": "Archer Queen is marked as upgrading near the scheduled war."
+    }
+  ],
+  "storage_capacity": {
+    "gold": 9000000,
+    "elixir": 12000000,
+    "dark_elixir": 200000
+  },
+  "pending_upgrades": [
+    {
+      "name": "Barbarian King (demo)",
+      "kind": "hero",
+      "cost": 60000,
+      "resource": "dark_elixir",
+      "duration_hours": 120,
+      "priority": "high"
+    },
+    {
+      "name": "Elixir Storage (demo)",
+      "kind": "building",
+      "cost": 2000000,
+      "resource": "gold",
+      "duration_hours": 48,
+      "priority": "high"
+    },
+    {
+      "name": "Air Defense (demo)",
+      "kind": "building",
+      "cost": 3000000,
+      "resource": "gold",
+      "duration_hours": 72,
+      "priority": "medium"
+    },
+    {
+      "name": "Balloon research (demo)",
+      "kind": "laboratory",
+      "cost": 2500000,
+      "resource": "elixir",
+      "duration_hours": 96,
+      "priority": "medium"
+    }
+  ]
+}

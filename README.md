@@ -1,0 +1,76 @@
+# S.C.O.U.T.
+**Strategic Clash Operations & Upgrade Tactician**: a multi-agent AI war room for Clash of Clans.
+
+Live app: https://scout-war-room.streamlit.app
+
+## Problem
+Clash of Clans asks for fast battle tactics and long-term village management. A single
+chatbot can invent pathing, forget your troop levels, or bench a hero before war.
+
+## How the problem statement is covered
+| Requirement | Where |
+|---|---|
+| Scout threats from a screenshot | `vision/scout_analyzer.py` |
+| Army, entry, funneling, spell timing, callouts | `agents/battle_tactician.py` |
+| Critic challenges the plan, flags trap and pathing risks | `agents/critic.py` |
+| Annotated blueprint | threat markers in `app.py` |
+| Upgrade & Economy Agent, war-aware | `agents/upgrade_economy.py` |
+| Chief Reviewer verification | `agents/chief_reviewer.py`, `verify_schedule` |
+| Guidance over the game screen | `desktop/overlay.py` |
+
+**Current limits:** the Critic reviews once; there is no multi-round debate. The overlay
+uses screen-position and colour heuristics with a local model, separately from the web
+agents. Village data is a demo sample. Trap positions are never known, only flagged as risks.
+
+## Desktop overlay (training use)
+```bash
+pip install -r requirements.txt
+ollama pull qwen2.5:1.5b
+python desktop/overlay.py
+```
+Use it on recorded replays or video. Supercell bans unapproved software that gives an
+unfair advantage. It does not click or type for you.
+
+## Run it
+```bash
+pip install -r requirements.txt
+cp .env.example .env      # add your GEMINI_API_KEY
+streamlit run app.py
+```
+On Streamlit Community Cloud, add `GEMINI_API_KEY` under the app's Secrets.
+
+## Deploy to Cloud Run
+```bash
+gcloud run deploy scout --source . --region asia-south1 --allow-unauthenticated \
+  --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
+```
+Create the `GEMINI_API_KEY` secret in Secret Manager first.
+
+## Test
+```bash
+pip install -r requirements-dev.txt
+ruff check . && pytest --cov
+```
+
+## Security
+- API key read from the environment, never committed
+- Uploads limited to 8 MB and verified by file content
+- Model output validated with Pydantic and escaped before display
+- Detailed errors logged server-side only
+
+## Accessibility
+- Visible keyboard focus outlines and reduced-motion support
+- Detected threats listed as text as well as drawn on the image
+- Images carry alternative text
+
+## Efficiency
+- Catalogue and village JSON cached until the file changes
+- Images resized to WebP
+- One shared model client path with retries and fallback
+
+## Layout
+`app.py` UI · `desktop/` overlay · `agents/` · `orchestration/` · `schemas/` · `scout_core/` data and security ·
+`scout_ui/` theme · `vision/` · `tests/`
+
+Fan-made project, not endorsed by Supercell. See `ASSET_SOURCES.md` and
+[Supercell's Fan Content Policy](https://supercell.com/en/fan-content-policy/).

@@ -1,0 +1,11 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+__pycache__/
+*.pyc
+.coverage
+.pytest_cache/
+.ruff_cache/
+vision/captures/
