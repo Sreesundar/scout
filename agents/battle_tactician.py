@@ -86,6 +86,16 @@ class BattleTactician:
                 "Player has no troops with available quantities."
             )
 
+        available_spells = [
+            {
+                "name": spell.name,
+                "level": spell.level,
+                "quantity": spell.quantity,
+            }
+            for spell in player_army.spells
+            if spell.quantity > 0
+        ]
+
         prompt = f"""
 You are the Battle Tactician agent of S.C.O.U.T.,
 a Clash of Clans strategic analysis system.
@@ -97,6 +107,9 @@ ENEMY BASE INTELLIGENCE:
 
 PLAYER'S AVAILABLE ARMY:
 {available_units}
+
+PLAYER'S AVAILABLE SPELL INVENTORY:
+{available_spells}
 
 STRICT RULES:
 

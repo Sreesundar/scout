@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "note": "Clash of Clans visual assets for a non-commercial student fan project. See ASSET_SOURCES.md.",
+  "rawBase": "https://raw.githubusercontent.com/The-Clashers/The-Clashers-Hub/main/src/assets/game-icons/",
+  "assets": [
+    [
+      "heroes/barbarian_king.png",
+      "Icon_HV_Hero_Barbarian_King.png"
+    ],
+    [
+      "heroes/archer_queen.png",
+      "Icon_HV_Hero_Archer_Queen.png"
+    ],
+    [
+      "heroes/grand_warden.png",
+      "Icon_HV_Hero_Grand_Warden.png"
+    ],
+    [
+      "heroes/royal_champion.png",
+      "Icon_HV_Hero_Royal_Champion.png"
+    ],
+    [
+      "spells/lightning.png",
+      "Icon_HV_Spell_Lightning.png"
+    ],
+    [
+      "spells/rage.png",
+      "Icon_HV_Spell_Rage.png"
+    ],
+    [
+      "spells/freeze.png",
+      "Icon_HV_Spell_Freeze.png"
+    ],
+    [
+      "spells/heal.png",
+      "Icon_HV_Spell_Heal.png"
+    ],
+    [
+      "spells/poison.png",
+      "Icon_HV_Dark_Spell_Poison.png"
+    ],
+    [
+      "spells/earthquake.png",
+      "Icon_HV_Dark_Spell_Earthquake.png"
+    ],
+    [
+      "spells/bat.png",
+      "Icon_HV_Dark_Spell_Bat.png"
+    ],
+    [
+      "equipment/bk_rage_vial.png",
+      "Icon_HE_BK_Rage_Vial.png"
+    ],
+    [
+      "equipment/bk_spiky_ball.png",
+      "Icon_HE_BK_Spiky_Ball.png"
+    ],
+    [
+      "equipment/bk_earthquake_boots.png",
+      "Icon_HE_BK_Earthquake_Boots.png"
+    ],
+    [
+      "equipment/aq_frozen_arrow.png",
+      "Icon_HE_AQ_Frozen_Arrow.png"
+    ],
+    [
+      "equipment/aq_magic_mirror.png",
+      "Icon_HE_AQ_Magic_Mirror.png"
+    ],
+    [
+      "equipment/aq_invisibility_vial.png",
+      "Icon_HE_AQ_Invisibility_Vial.png"
+    ],
+    [
+      "equipment/gw_eternal_tome.png",
+      "Icon_HE_GW_Eternal_Tome.png"
+    ],
+    [
+      "equipment/gw_fireball.png",
+      "Icon_HE_GW_Fireball.png"
+    ],
+    [
+      "equipment/rc_electro_boots.png",
+      "Icon_HE_RC_ElectroBoots.png"
+    ],
+    [
+      "equipment/rc_seeking_shield.png",
+      "Icon_HE_RC_Seeking_Shield.png"
+    ],
+    [
+      "troops/electro_dragon.png",
+      "Icon_HV_Electro_Dragon.png"
+    ],
+    [
+      "troops/hog_rider.png",
+      "Icon_HV_Hog_Rider.png"
+    ],
+    [
+      "troops/pekka.png",
+      "Icon_HV_P.E.K.K.A.png"
+    ],
+    [
+      "troops/healer.png",
+      "Icon_HV_Healer.png"
+    ],
+    [
+      "troops/dragon.png",
+      "Icon_HV_Dragon.png"
+    ]
+  ],
+  "artwork": [
+    {
+      "path": "art/hero_upgrade_keyart.webp",
+      "url": "https://www.datocms-assets.com/84325/1779784530-hero-upgrade-key-art-supercell-mooncolony-header.webp?auto=format&fit=max&w=1200",
+      "title": "Clash of Clans hero upgrade key art"
+    }
+  ],
+  "aliases": {
+    "heroes": {
+      "Barbarian King": "heroes/barbarian_king.png",
+      "Archer Queen": "heroes/archer_queen.png",
+      "Grand Warden": "heroes/grand_warden.png",
+      "Royal Champion": "heroes/royal_champion.png"
+    },
+    "spells": {
+      "Lightning Spell": "spells/lightning.png",
+      "Rage Spell": "spells/rage.png",
+      "Freeze Spell": "spells/freeze.png",
+      "Healing Spell": "spells/heal.png",
+      "Poison Spell": "spells/poison.png",
+      "Earthquake Spell": "spells/earthquake.png",
+      "Bat Spell": "spells/bat.png"
+    }
+  }
+}
